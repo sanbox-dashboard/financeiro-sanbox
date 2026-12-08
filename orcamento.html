@@ -297,6 +297,7 @@
   </nav>
   <span class="spacer"></span>
   <button class="tb" id="btnCfg">Grupos e previstos</button>
+  <button class="tb" id="btnBak" title="Guardar ou restaurar tudo o que foi configurado nesta tela">💾 Backup</button>
   <button class="tb" id="btnXls">Exportar Excel</button>
   <button class="tb pri" id="btnLive">Atualizar agora</button>
 </div>
@@ -478,13 +479,26 @@ const META_OVR = { '11/2026': 13000000 };
 /* ge: parcial do próprio mês na GE Finance (pedidos válidos, por canal). Quando existe, custo, comissão, rebates e frete são
    previstos pelo % da parcial × faturamento previsto; as demais deduções (Koncili, impostos…) seguem o % do mês de referência. */
 const PREV_DED = { '11/2026': {ref:'10/2026', ge:{fonte:'GE Finance · parcial 01 a 24/11/2026', ate:'24/11', canais:{"Mercado Livre":{"v":2421831.07,"c":1544972.0,"com":202838.53,"rc":0.0,"fr":276880.51,"rf":0.0,"n":1751},"Amazon":{"v":4862159.34,"c":3847124.12,"com":281334.24,"rc":0.0,"fr":653268.13,"rf":767372.0,"n":3341},"Shopee":{"v":554303.45,"c":335731.69,"com":105657.89,"rc":50715.42,"fr":62798.24,"rf":12629.79,"n":460},"Magazine Luiza":{"v":399000.15,"c":246141.06,"com":59939.78,"rc":16124.04,"fr":43824.15,"rf":0.0,"n":297},"Casas Bahia":{"v":335926.88,"c":215581.93,"com":36898.13,"rc":0.0,"fr":31608.73,"rf":0.0,"n":234},"Outros":{"v":2080.01,"c":2153.0,"com":0.0,"rc":0.0,"fr":487.13,"rf":0.0,"n":3}}}} };
-function prevGePct(mk,k){ const g=(PREV_DED[mk]||{}).ge; if(!g) return null; const cs=ST.canal?[ST.canal]:Object.keys(g.canais); let n=0,d=0; for(const c of cs){ const x=g.canais[c]; if(x){ n+=x[k]||0; d+=x.v||0; } } return d>0 ? n/d : null; }
+/* Regra de previsão (não depende de mês fixo):
+   - mês com fechamento GE/Koncili carregado → usa o fechamento (sem previsão);
+   - mês com configuração própria em PREV_DED (ex.: parcial da GE) → usa ela, inclusive depois que o mês vira;
+   - demais meses em andamento ou já encerrados sem fechamento → Deduções pelo % do último mês fechado (GE/Koncili) aplicado ao faturamento
+     (previsto, ou realizado se o mês já acabou); custo dos produtos pelo % do próprio mês; demais custos seguem o Tiny.
+   - meses futuros seguem só a provisão do Tiny. */
+function prevCfg(mk){
+  if(GE_FECH[mk]) return null;
+  if(PREV_DED[mk]) return PREV_DED[mk];
+  if(mkOrd(mk)>mkOrd(CUR)) return null;
+  const ms=Object.keys(GE_FECH).filter(m=>mkOrd(m)<mkOrd(mk)).sort((a,b)=>mkOrd(a).localeCompare(mkOrd(b)));
+  return ms.length ? {ref:ms[ms.length-1], auto:true} : null;
+}
+function prevGePct(mk,k){ const g=(prevCfg(mk)||{}).ge; if(!g) return null; const cs=ST.canal?[ST.canal]:Object.keys(g.canais); let n=0,d=0; for(const c of cs){ const x=g.canais[c]; if(x){ n+=x[k]||0; d+=x.v||0; } } return d>0 ? n/d : null; }
 function vendaMes(mk){
   const v0=(STATE.vendas||{})[mk]||{r:0,p:0,m:0}; const ge=geMes(mk); const ov=META_OVR[mk];
   const v=ov?Object.assign({},v0,{p:ov,m:ov}):v0;
   if(!ST.canal) return ge ? Object.assign({},v,{r:geVal(mk,'v')}) : v;
   const vc=((STATE.vendasCanal||{})[ST.canal]||{})[mk]||{r:0,p:0};
-  let pc_=vc.p||0; if(ov){ const pg=(PREV_DED[mk]||{}).ge;   // meta do canal: pelo mix da parcial da GE; sem parcial, na proporção da meta original
+  let pc_=vc.p||0; if(ov){ const pg=(prevCfg(mk)||{}).ge;   // meta do canal: pelo mix da parcial da GE; sem parcial, na proporção da meta original
     if(pg){ const t=Object.values(pg.canais).reduce((s,c)=>s+(c.v||0),0); pc_ = t ? ov*((pg.canais[ST.canal]||{}).v||0)/t : 0; }
     else pc_ = v0.p>0 ? ov*(vc.p||0)/v0.p : ov*shareCanal(mk); }
   return {r: ge ? geVal(mk,'v') : (vc.r||0), p: pc_, m: pc_};
@@ -976,8 +990,8 @@ function buildModel(){
   }
 }
 function catVal(cat,mk){
-  const x=catValB(cat,mk); const cfg=PREV_DED[mk];
-  if(!cfg || isPast(mk) || x.ge) return x;
+  const x=catValB(cat,mk); const cfg=prevCfg(mk);
+  if(!cfg || x.ge) return x;
   if(tipoDe(groupById(groupOfCat(cat))||NONE_G)!=='deducao') return x;
   { const k=GE_CAT[cat]; if(k && !KONC_K.has(k) && cfg.ge){ const pm=prevGePct(mk,k); if(pm!=null){ const sg=GE_SIGN[k]||1; return {r:x.r||0, p:sg*pm*fatBase(mk)-(x.r||0), n:x.n||0, prv:true, pct:sg*pm, geP:true}; } } }
   // custo dos produtos: acompanha o % que já está acontecendo dentro do próprio mês (custo realizado ÷ venda realizada)
@@ -1149,7 +1163,7 @@ function renderVendas(){
 
 /* ══════════ KPIs ══════════ */
 function custoRatio(mk){ let m=mk; for(let i=0;i<14;i++){ const v=STATE.vendas[m], c=(STATE.custosProd||{})[m]; if(v&&v.r>100000&&c>0) return c/v.r; m=prevMk(m); } return 0; }
-function custoAjuste(mk){ if(isPast(mk)||geMes(mk)||PREV_DED[mk]) return 0; const est=fatBase(mk)*custoRatio(mk); return Math.max(0, est-catVal('Custos dos produtos',mk).r); }
+function custoAjuste(mk){ if(isPast(mk)||geMes(mk)||prevCfg(mk)) return 0; const est=fatBase(mk)*custoRatio(mk); return Math.max(0, est-catVal('Custos dos produtos',mk).r); }
 function resumoMes(mk){
   const v=vendaMes(mk); const base=fatBase(mk); const aj=custoAjuste(mk);
   const acc={receita:{r:0,t:0},deducao:{r:0,t:0},despesa:{r:0,t:0},financeiro:{r:0,t:0},distrib:{r:0,t:0},fora:{r:0,t:0}};
@@ -1256,7 +1270,7 @@ function renderMes(){
       const v=catVal(cat,mk); const t=tot(v), pt=hp?tot(catVal(cat,pk)):null;
       const vc=VC[cat]; const open=ST.openCats.has(cat);
       const fc=v.ge?fechCanais(cat,mk):null;   // mês com fechamento (GE Finance / Koncili): valor fixo, abre por canal
-      const tags=fc?`<span class="tag auto" title="Valor do fechamento do mês; clique para ver por canal">${fechNome(GE_CAT[cat])}</span>`:v.prv?`<span class="tag auto" title="Previsto = ${v.geP?'% desta linha na parcial da GE Finance do próprio mês (até '+PREV_DED[mk].ge.ate+')':v.doMes?'% que o custo já representa da venda realizada do próprio mês':'% desta linha em '+mLabel(PREV_DED[mk].ref)} × faturamento previsto do mês">${pc1(v.pct)} ${v.geP?'GE até '+PREV_DED[mk].ge.ate:v.doMes?'do próprio mês':'de '+mLabel(PREV_DED[mk].ref)}</span>`:(vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):'');
+      const tags=fc?`<span class="tag auto" title="Valor do fechamento do mês; clique para ver por canal">${fechNome(GE_CAT[cat])}</span>`:v.prv?`<span class="tag auto" title="Previsto = ${v.geP?'% desta linha na parcial da GE Finance do próprio mês (até '+prevCfg(mk).ge.ate+')':v.doMes?'% que o custo já representa da venda realizada do próprio mês':'% desta linha em '+mLabel(prevCfg(mk).ref)} × faturamento previsto do mês">${pc1(v.pct)} ${v.geP?'GE até '+prevCfg(mk).ge.ate:v.doMes?'do próprio mês':'de '+mLabel(prevCfg(mk).ref)}</span>`:(vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):'');
       const nLines=((M.lines[cat+'\u0001'+mk])||[]).length;
       h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true">
         <td class="catcol">${vc&&vc.manual&&!fc&&!v.prv?'':`<span class="arrow">▶</span>`}${E(cat)}${tags}${nLines?`<span class="tag">${nLines} lanç.</span>`:''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪</button></td>`;
@@ -1267,7 +1281,7 @@ function renderMes(){
           if(!fc.length) h+=`<tr class="con"><td class="catcol">— sem valor ${ST.canal?'neste canal':'neste mês'}</td><td colspan="7"></td></tr>`;
           for(const x of fc) h+=`<tr class="con"><td class="catcol">${E(x.c)}</td><td class="num">${mny2(x.v)}</td><td class="num prev"></td><td class="num">${mny2(x.v)}</td><td class="num mut" title="% sobre a venda do próprio canal">${x.venda?pc1(x.v/x.venda):''}</td><td colspan="3"></td></tr>`;
         }
-        else if(v.prv&&vc) h+=`<tr class="con"><td class="catcol">Previsão: ${pc1(v.pct)} (${v.geP?'peso desta linha na parcial da GE Finance até '+PREV_DED[mk].ge.ate:v.doMes?'custo realizado ÷ venda realizada do próprio mês':'peso desta linha em '+mLabel(PREV_DED[mk].ref)}) × faturamento previsto de ${mLabel(mk)} (R$ ${nf(fatBase(mk))})${vc.auto?'. Realizado: itens vendidos × custo médio.':'.'}</td><td colspan="7"></td></tr>`;
+        else if(v.prv&&vc) h+=`<tr class="con"><td class="catcol">Previsão: ${pc1(v.pct)} (${v.geP?'peso desta linha na parcial da GE Finance até '+prevCfg(mk).ge.ate:v.doMes?'custo realizado ÷ venda realizada do próprio mês':'peso desta linha em '+mLabel(prevCfg(mk).ref)}) × faturamento previsto de ${mLabel(mk)} (R$ ${nf(fatBase(mk))})${vc.auto?'. Realizado: itens vendidos × custo médio.':'.'}</td><td colspan="7"></td></tr>`;
         else if(vc&&vc.auto) h+=`<tr class="con"><td class="catcol">Calculado automaticamente: itens dos pedidos válidos do mês × custo médio do produto (sem lançamentos individuais).</td><td colspan="7"></td></tr>`;
         else {
           const lines=((M.lines[cat+'\u0001'+mk])||[]).slice().sort(lineSorter(ST.sort));
@@ -1892,6 +1906,23 @@ document.getElementById('selMetric').onchange=e=>{ ST.metric=e.target.value; CFG
 document.getElementById('chkEmpty').onchange=e=>{ ST.showEmpty=e.target.checked; CFG.ui.showEmpty=ST.showEmpty; saveCfg(); render(); };
 document.getElementById('chkCents').onchange=e=>{ CENTS=e.target.checked; CFG.ui.cents=CENTS; saveCfg(); render(); };
 document.getElementById('btnCfg').onclick=openConfig;
+function openBackup(){
+  const j=JSON.stringify({orc_cfg:CFG});
+  modal(`<h3>Backup da configuração</h3>
+    <div style="color:var(--mut);font-size:13px;margin-bottom:8px">Tudo o que você muda aqui (grupos, categorias movidas, previstos digitados, observações) fica guardado <b>neste navegador</b>. Se trocar de aparelho, limpar os dados do navegador ou abrir em aba anônima, volta ao padrão. Copie o texto abaixo e guarde (e-mail, notas, WhatsApp). Para restaurar, cole no campo e clique em Restaurar.</div>
+    <textarea id="bakTxt" style="width:100%;height:150px;font:12px monospace;border:1px solid var(--line2);border-radius:8px;padding:8px" spellcheck="false">${E(j)}</textarea>
+    <div class="acts"><span id="bakMsg" style="margin-right:auto;color:var(--mut);font-size:12.5px"></span><button id="bakCopy">Copiar</button><button id="bakRest" class="pri">Restaurar</button><button id="bakClose">Fechar</button></div>`);
+  const t=document.getElementById('bakTxt'), msg=document.getElementById('bakMsg');
+  document.getElementById('bakClose').onclick=closeModal;
+  document.getElementById('bakCopy').onclick=async()=>{ t.select(); try{ await navigator.clipboard.writeText(t.value); }catch(e){ document.execCommand('copy'); } msg.textContent='Copiado.'; };
+  document.getElementById('bakRest').onclick=async()=>{
+    try{ const o=JSON.parse(t.value); if(!o.orc_cfg||!o.orc_cfg.groups) throw new Error('formato');
+      if(!confirm('Substituir a configuração desta tela pela do backup?')) return;
+      CFG=Object.assign(seedCfg(),o.orc_cfg); CFG.ui=Object.assign(seedCfg().ui,o.orc_cfg.ui||{}); await saveCfg(); closeModal(); location.reload();
+    }catch(e){ msg.textContent='Texto inválido: cole o backup completo.'; msg.style.color='var(--bad)'; } };
+}
+document.getElementById('btnBak').onclick=openBackup;
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 document.getElementById('btnLive').onclick=()=>liveUpdate('manual');
 document.getElementById('btnXls').onclick=()=>exportXLSX();
 
