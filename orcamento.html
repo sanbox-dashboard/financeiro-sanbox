@@ -297,6 +297,7 @@
   </nav>
   <span class="spacer"></span>
   <button class="tb" id="btnCfg">Grupos e previstos</button>
+  <span id="cloudChip" style="font-size:12px;color:var(--mut);white-space:nowrap"></span>
   <button class="tb" id="btnBak" title="Guardar ou restaurar tudo o que foi configurado nesta tela">💾 Backup</button>
   <button class="tb" id="btnXls">Exportar Excel</button>
   <button class="tb pri" id="btnLive">Atualizar agora</button>
@@ -575,7 +576,50 @@ function seedCfg(){
   return {v:1,migPais:1,groups,catGroup,lineMoves:{},contactRules:[],manual:{},conPrev:{},ui:{cents:false,view:'geral',metric:'tot',sort:'val',showEmpty:false,collapsed:{}}};
 }
 let CFG=seedCfg();
-const saveCfg = () => stSet('orc_cfg', CFG);
+/* ── Salvamento na nuvem (Google Apps Script → arquivo no Drive do Davi) ──
+   Tudo o que é configurado nesta tela (CFG) é gravado no navegador E enviado à nuvem; ao abrir em outro aparelho/navegador,
+   a configuração é baixada. Preencher CLOUD.url e CLOUD.key após implantar o script. */
+const CLOUD={url:'https://script.google.com/macros/s/AKfycbx2xwmAIzcyoAdz2_X_BOUHSMQu6r_SS-Ijojv0388CIPr2fnOyKpT0pVEyo3RBoYGl/exec', key:'dre-b0b23984d4cb5152a32e51b4'};
+let _cloudT=null, _cloudTs=0, _cloudBusy=false, _cloudReady=false;
+function cloudStatus(t,bad){ const b=document.getElementById('cloudChip'); if(b){ b.textContent=t; b.style.color=bad?'var(--bad)':'var(--mut)'; } }
+function mergeCfg(loc,rem){   // une as duas versões; em conflito vale a local (a mudança mais recente feita aqui)
+  const o=Object.assign({},rem,loc);
+  for(const k of ['lineMoves','catGroup','manual','conPrev','fixes']) o[k]=Object.assign({},rem[k]||{},loc[k]||{});
+  const ids=new Set((loc.groups||[]).map(g=>g.id)); o.groups=(loc.groups||[]).concat((rem.groups||[]).filter(g=>!ids.has(g.id)));
+  o.contactRules=(loc.contactRules&&loc.contactRules.length)?loc.contactRules:(rem.contactRules||[]);
+  return o;
+}
+function adoptCfg(c){ const ui=(CFG&&CFG.ui)||{}; CFG=Object.assign(seedCfg(),c); CFG.ui=Object.assign(seedCfg().ui,c.ui||{},ui); }
+function cloudSoon(){ if(!CLOUD.url) return; stSet('orc_cloud_dirty',1); if(!_cloudReady) return; clearTimeout(_cloudT); _cloudT=setTimeout(()=>cloudPush(false),1500); }
+async function cloudFetch(url,opt){ const ac=new AbortController(); const t=setTimeout(()=>ac.abort(),12000); try{ return await fetch(url,Object.assign({signal:ac.signal},opt||{})).then(x=>x.json()); } finally{ clearTimeout(t); } }
+async function cloudPush(force){
+  if(!CLOUD.url) return; if(_cloudBusy){ cloudSoon(); return; } _cloudBusy=true;
+  try{ cloudStatus('☁ salvando…');
+    const r=await cloudFetch(CLOUD.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:CLOUD.key,cfg:CFG,base:_cloudTs,force:!!force})});
+    if(r.ok){ _cloudTs=r.ts; await stSet('orc_cloud_ts',r.ts); await stSet('orc_cloud_dirty',0); cloudStatus('☁ salvo na nuvem'); }
+    else if(r.err==='conflict'){ CFG=mergeCfg(CFG,(r.data||{}).cfg||{}); await stSet('orc_cfg',CFG); _cloudTs=(r.data||{}).ts||0; _cloudBusy=false; await cloudPush(true); try{ render(); }catch(e){} return; }
+    else cloudStatus('☁ erro ao salvar ('+r.err+')',true);
+  }catch(e){ cloudStatus('☁ sem conexão: fica salvo neste aparelho e sobe depois',true); }
+  _cloudBusy=false;
+}
+async function cloudInit(){
+  if(!CLOUD.url){ _cloudReady=true; return; }
+  try{
+    _cloudTs=(await stGet('orc_cloud_ts'))||0; const dirty=!!(await stGet('orc_cloud_dirty'));
+    const r=await cloudFetch(CLOUD.url+'?key='+encodeURIComponent(CLOUD.key)); if(!r.ok) throw new Error(r.err||'erro');
+    const d=r.data||{};
+    if(!d.cfg){ _cloudReady=true; await cloudPush(true); return; }                 // nuvem vazia: sobe o que está neste aparelho
+    if(d.ts>_cloudTs){                                                             // a nuvem tem algo mais novo que este aparelho
+      const unir=dirty||!_cloudTs;
+      if(unir){ CFG=mergeCfg(CFG,d.cfg); } else adoptCfg(d.cfg);
+      await stSet('orc_cfg',CFG); _cloudTs=d.ts; await stSet('orc_cloud_ts',d.ts);
+      _cloudReady=true; if(unir) await cloudPush(true); else cloudStatus('☁ atualizado da nuvem');
+      await migrar(); return;
+    }
+    _cloudReady=true; if(dirty) await cloudPush(false); else cloudStatus('☁ salvo na nuvem');
+  }catch(e){ _cloudReady=true; cloudStatus('☁ sem conexão com a nuvem: usando o que está neste aparelho',true); }
+}
+const saveCfg = async () => { await stSet('orc_cfg', CFG); cloudSoon(); };
 /* Correções de competência conferidas com o contas a pagar (26/11/2026). Entram como "lançamentos movidos"
    (dá para desfazer em Grupos e previstos). Só aplica uma vez e não sobrescreve um movimento já feito à mão. */
 const FIX_COMP_ID='fix_20261126';
@@ -650,7 +694,8 @@ async function renomearFretePago(){
   if(CFG.manual&&CFG.manual[de]){ CFG.manual[para]=Object.assign({},CFG.manual[de],CFG.manual[para]||{}); delete CFG.manual[de]; }
   CFG.fixes.fretePago=1; await saveCfg();
 }
-async function loadCfg(){ await loadCfg0(); await renomearFretePago(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); }
+async function loadCfg(){ await loadCfg0(); await migrar(); }
+async function migrar(){ await renomearFretePago(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); }
 async function loadCfg0(){
   const c=await stGet('orc_cfg');
   if(c && c.groups){ CFG=Object.assign(seedCfg(),c); CFG.ui=Object.assign(seedCfg().ui,c.ui||{});
@@ -1723,7 +1768,7 @@ function openMove(id){
   document.getElementById('mvCancel').onclick=closeModal;
   document.getElementById('mvOk').onclick=()=>{
     const cat=document.getElementById('mvCat').value, comp=document.getElementById('mvComp').value;
-    const rec={}; if(cat!==l.cat) rec.cat=cat; if(comp!==l.comp) rec.comp=comp;
+    const rec={}; if(cat!==l.cat||cat!==l.ecat) rec.cat=cat; if(comp!==l.comp) rec.comp=comp;
     if(Object.keys(rec).length) CFG.lineMoves[id]=rec; else delete CFG.lineMoves[id];
     saveCfg(); closeModal(); render();
   };
@@ -1999,7 +2044,7 @@ function exportXLSX(){
 
 /* ══════════ INÍCIO ══════════ */
 (async()=>{
-  await loadCfg(); if(applySug()) await saveCfg();
+  await loadCfg(); await cloudInit(); if(applySug()) await saveCfg();
   CENTS=!!CFG.ui.cents; ST.view=CFG.ui.view||'geral'; ST.tri=CFG.ui.tri||null; ST.metric=CFG.ui.metric||'tot'; ST.sort=CFG.ui.sort||'val'; ST.showEmpty=!!CFG.ui.showEmpty;
   document.getElementById('chkCents').checked=CENTS; document.getElementById('chkEmpty').checked=ST.showEmpty;
   document.getElementById('selSort').value=ST.sort; document.getElementById('selMetric').value=ST.metric;
