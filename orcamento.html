@@ -964,7 +964,7 @@ async function liveUpdate(trigger){
       metaInfo:'metas: '+(metaKeys.length?metaKeys[0]+' a '+metaKeys[metaKeys.length-1]:'nenhuma')+' · meses sem meta usam a última conhecida',
       semCompetencia:semComp, invalidComp, congelados,
       geradoEm:new Date().toLocaleString('pt-BR')};
-    LIVE=true;
+    LIVE=true; window.__lastLive=Date.now();
     fixSelections();
     render();
   }catch(e){
@@ -972,6 +972,13 @@ async function liveUpdate(trigger){
     st.textContent='⚠️ Não consegui atualizar ao vivo ('+e.message+') — mostrando dados embutidos de '+STATE.geradoEm+'.'+(location.protocol==='file:'?' Se abriu dentro do Claude, baixe o arquivo e abra no Chrome para os dados ao vivo.':' Clique em “Atualizar agora” para tentar de novo.');
     console.error(e);
   }
+}
+/* Atualização automática: com a tela aberta e à vista, busca de novo na planilha (vendas, custos e lançamentos de todo o histórico de 2026 em diante)
+   a cada 15 min, e ao voltar para a aba se já passou esse tempo. Não atualiza com janela de edição aberta. */
+function autoAtualizar(){
+  const ocupado=()=>document.getElementById('modal').classList.contains('on')||document.getElementById('veil').classList.contains('on');
+  const tick=()=>{ if(document.hidden||ocupado()) return; if(Date.now()-(window.__lastLive||0)>=15*60*1000) liveUpdate('automático'); };
+  setInterval(tick,60*1000); document.addEventListener('visibilitychange',tick);
 }
 function agendarProximas(){
   const now=new Date();
@@ -2079,7 +2086,7 @@ function exportXLSX(){
   fixSelections();
   render();
   liveUpdate('abertura');
-  agendarProximas();
+  agendarProximas(); autoAtualizar();
 })();
 </script>
 </body>
