@@ -511,12 +511,12 @@ function prevGePct(mk,k){ const g=(prevCfg(mk)||{}).ge; if(!g) return null; cons
 function vendaMes(mk){
   const v0=(STATE.vendas||{})[mk]||{r:0,p:0,m:0}; const ge=geMes(mk); const ov=META_OVR[mk];
   const v=ov?Object.assign({},v0,{p:ov,m:ov}):v0;
-  if(!ST.canal) return ge ? Object.assign({},v,{r:geVal(mk,'v')}) : v;
+  if(!ST.canal) return (ge && !(v0.r>0)) ? Object.assign({},v,{r:geVal(mk,'v')}) : v;   // venda realizada = a da planilha (Kondado); GE só se a planilha não tiver o mês
   const vc=((STATE.vendasCanal||{})[ST.canal]||{})[mk]||{r:0,p:0};
   let pc_=vc.p||0; if(ov){ const pg=(prevCfg(mk)||{}).ge;   // meta do canal: pelo mix da parcial da GE; sem parcial, na proporção da meta original
     if(pg){ const t=Object.values(pg.canais).reduce((s,c)=>s+(c.v||0),0); pc_ = t ? ov*((pg.canais[ST.canal]||{}).v||0)/t : 0; }
     else pc_ = v0.p>0 ? ov*(vc.p||0)/v0.p : ov*shareCanal(mk); }
-  return {r: ge ? geVal(mk,'v') : (vc.r||0), p: pc_, m: pc_};
+  return {r: (vc.r>0) ? vc.r : (ge ? geVal(mk,'v') : 0), p: pc_, m: pc_};
 }
 /* fatia do canal na venda do mês: aplicada aos custos que vêm do Tiny quando um canal está filtrado */
 function shareCanal(mk){
