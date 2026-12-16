@@ -709,7 +709,18 @@ async function renomearFretePago(){
   CFG.fixes.fretePago=1; await saveCfg();
 }
 async function loadCfg(){ await loadCfg0(); await migrar(); }
-async function migrar(){ await renomearFretePago(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); }
+/* Trocas definidas pelo Davi em 16/12/2026 (valem para sempre; gravadas na configuração e na nuvem):
+   Benefícios dos sócios, Frete Venda, Frete Compra, Empréstimo e Finimpe → Fora do resultado · Verbas → Receitas complementares ·
+   grupo Ajustes de pedidos → Deduções de vendas. (Difal → Impostos Vendas e o rótulo "Difal (parcelamento)" ficam fixos em buildModel.) */
+async function garantirTrocas1216(){
+  CFG.fixes=CFG.fixes||{}; if(CFG.fixes.trocas1216) return;
+  if(!CFG.groups.some(g=>g.id==='g_fora')) CFG.groups.push({id:'g_fora',nome:'Fora do resultado',tipo:'fora',orc:{modo:'none',base:0,meses:{}}});
+  for(const c of ['Beneficios Socios','Frete Venda','Frete Compra','Emprestimo','Finimpe']) CFG.catGroup[c]='g_fora';
+  CFG.catGroup['Verbas']='g_rec';
+  const aj=CFG.groups.find(g=>g.id==='g_aju'); if(aj) aj.tipo='deducao';
+  CFG.fixes.trocas1216=1; await saveCfg();
+}
+async function migrar(){ await renomearFretePago(); await garantirTrocas1216(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); }
 async function loadCfg0(){
   const c=await stGet('orc_cfg');
   if(c && c.groups){ CFG=Object.assign(seedCfg(),c); CFG.ui=Object.assign(seedCfg().ui,c.ui||{});
@@ -1027,7 +1038,10 @@ function buildModel(){
     // Saldo devedor da conta Amazon cobrado no cartão ("Amazon Marketplace"): a despesa já entra pelo Koncili (publicidade e taxas do canal),
     // então a partir de out/26 o pagamento no cartão sai do resultado (grupo "Já lançado pelo Koncili", em Fora do resultado).
     if(!catManual && mkOrd(ecomp)>=AMZ_CARTAO_DESDE && /^amazon marketplace/.test(semAcento(l.nome))) ecat=AMZ_CARTAO_CAT;
-    const it=Object.assign({},l,{ecat,ecomp,moved});
+    let nomeX=l.nome;
+    if(!catManual && l.cat==='Difal'){ ecat='Impostos Vendas'; nomeX='Difal'; }                                   // Difal → Impostos Vendas
+    else if(l.cat==='Impostos Vendas' && semAcento(l.nome).trim()==='difal'){ nomeX='Difal (parcelamento)'; }      // o DIFAL que já estava em Impostos Vendas
+    const it=Object.assign({},l,{ecat,ecomp,moved,nome:nomeX,nomeOrig:l.nome});
     // Créditos sintéticos (verba de fornecedor "R…" e desconto em nota "D…") nascem negativos, para abater custo num grupo de despesa/dedução.
     // Se a categoria estiver num grupo de Receitas complementares, entram positivos: lá o valor SOMA ao resultado.
     if(/^[RD]\d/.test(String(l.id)) && tipoDe(groupById(groupOfCat(ecat))||NONE_G)==='receita'){ it.val=-it.val; it.pg=-it.pg; it.r=-it.r; it.p=-it.p; }
@@ -1271,7 +1285,7 @@ function lineDetail(l){
     ht+=`<tr${cur}><td>${mLabel(x.mk)}</td><td class="num">${mny2(x.t)}</td><td style="width:110px"><div class="bar"><i style="width:${Math.round(Math.abs(x.t)/mx*100)}%"></i></div></td><td>${p==null?'':chip(x.t,p,false)}</td><td class="mut">${x.n} lanç.</td></tr>`; });
   const emAberto=l.p;
   return `<div class="ld"><div><h4>Lançamento</h4><div class="ldg">
-    <b>Contato</b><span>${E(l.nome)}</span>
+    <b>Contato</b><span>${E(l.nome)}${l.nomeOrig&&l.nomeOrig!==l.nome?' <span style="color:var(--mut)">(no Tiny: '+E(l.nomeOrig)+')</span>':''}</span>
     <b>Histórico</b><span>${E(l.hist)||'—'}</span>
     <b>Categoria</b><span>${E(l.ecat)}${l.moved?` <span class="mv">⇄ movido (original: ${E(l.cat)} · ${l.comp})</span>`:''}</span>
     <b>Competência</b><span>${l.ecomp}</span>
