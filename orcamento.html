@@ -500,24 +500,12 @@ const PREV_DED = { '11/2026': {ref:'10/2026', ge:{fonte:'GE Finance · parcial 0
    - demais meses em andamento ou já encerrados sem fechamento → Deduções pelo % do último mês fechado (GE/Koncili) aplicado ao faturamento
      (previsto, ou realizado se o mês já acabou); custo dos produtos pelo % do próprio mês; demais custos seguem o Tiny.
    - meses futuros seguem só a provisão do Tiny. */
-/* Dados da GE Finance por canal: arquivo ge_fechamento.json, refeito todo dia de madrugada (últimos 60 dias, meses inteiros).
-   fechamentos = meses encerrados (substituem o GE_FECH embutido); parcial = mês em andamento (usado na previsão, com os % da própria GE). */
-const GE_PARC={}; window.GE_INFO=null;
-async function carregarGE(){
-  try{
-    const ac=new AbortController(); const t=setTimeout(()=>ac.abort(),6000);
-    const d=await fetch('ge_fechamento.json?v='+Date.now(),{signal:ac.signal,cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); clearTimeout(t);
-    for(const [mk,o] of Object.entries(d.fechamentos||{})){ if(mkOrd(mk)<mkOrd(CUR) && o&&o.canais) GE_FECH[mk]={fonte:o.fonte||('GE Finance · '+(d.atualizadoEm||'')),canais:o.canais}; }
-    for(const [mk,o] of Object.entries(d.parcial||{})){ if(o&&o.canais) GE_PARC[mk]={fonte:o.fonte||'GE Finance · parcial',ate:o.ate||'',canais:o.canais}; }
-    window.GE_INFO=d.atualizadoEm||null;
-  }catch(e){ console.warn('ge_fechamento.json não carregado:',e.message); }
-}
 function prevCfg(mk){
   if(GE_FECH[mk]) return null;
   if(PREV_DED[mk]) return PREV_DED[mk];
   if(mkOrd(mk)>mkOrd(CUR)) return null;
   const ms=Object.keys(GE_FECH).filter(m=>mkOrd(m)<mkOrd(mk)).sort((a,b)=>mkOrd(a).localeCompare(mkOrd(b)));
-  return ms.length ? (GE_PARC[mk] ? {ref:ms[ms.length-1], auto:true, ge:GE_PARC[mk]} : {ref:ms[ms.length-1], auto:true}) : null;
+  return ms.length ? {ref:ms[ms.length-1], auto:true} : null;
 }
 function prevGePct(mk,k){ const g=(prevCfg(mk)||{}).ge; if(!g) return null; const cs=ST.canal?[ST.canal]:Object.keys(g.canais); let n=0,d=0; for(const c of cs){ const x=g.canais[c]; if(x){ n+=x[k]||0; d+=x.v||0; } } return d>0 ? n/d : null; }
 function vendaMes(mk){
@@ -976,7 +964,7 @@ async function liveUpdate(trigger){
       metaInfo:'metas: '+(metaKeys.length?metaKeys[0]+' a '+metaKeys[metaKeys.length-1]:'nenhuma')+' · meses sem meta usam a última conhecida',
       semCompetencia:semComp, invalidComp, congelados,
       geradoEm:new Date().toLocaleString('pt-BR')};
-    LIVE=true; window.__lastLive=Date.now(); await carregarGE();
+    LIVE=true; window.__lastLive=Date.now();
     fixSelections();
     render();
   }catch(e){
@@ -2091,7 +2079,7 @@ function exportXLSX(){
 
 /* ══════════ INÍCIO ══════════ */
 (async()=>{
-  await carregarGE(); await loadCfg(); await cloudInit(); if(applySug()) await saveCfg();
+  await loadCfg(); await cloudInit(); if(applySug()) await saveCfg();
   CENTS=!!CFG.ui.cents; ST.view=CFG.ui.view||'geral'; ST.tri=CFG.ui.tri||null; ST.metric=CFG.ui.metric||'tot'; ST.sort=CFG.ui.sort||'val'; ST.showEmpty=!!CFG.ui.showEmpty;
   document.getElementById('chkCents').checked=CENTS; document.getElementById('chkEmpty').checked=ST.showEmpty;
   document.getElementById('selSort').value=ST.sort; document.getElementById('selMetric').value=ST.metric;
