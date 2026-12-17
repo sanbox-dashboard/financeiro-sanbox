@@ -427,7 +427,8 @@ const VC = { // categorias virtuais (não vêm das contas a pagar)
   'Outros Custos / Créditos':{manual:true},
   'Rebate de comissão':{manual:true}, 'Frete pago pela loja':{manual:true}, 'Rebate de frete':{manual:true},
   'Publicidade (Ads)':{manual:true}, 'Cupons do vendedor':{manual:true}, 'Taxas e serviços do canal':{manual:true},
-  'Devoluções e mediações':{manual:true}, 'Créditos e ressarcimentos':{manual:true}, 'DIFAL retido pelo canal':{manual:true}
+  'Devoluções e mediações':{manual:true}, 'Créditos e ressarcimentos':{manual:true}, 'DIFAL retido pelo canal':{manual:true},
+  'Variação de estoque RMA':{auto:true, rma:true}
 };
 /* Fechamento da GE Finance por mês e canal (pedidos sem Cancelado e sem Devolução; impostos da GE desconsiderados).
    v = venda total (produtos + frete pago pelo cliente) · c = custo dos produtos · com = comissão · rc = rebate de comissão
@@ -436,17 +437,17 @@ const VC = { // categorias virtuais (não vêm das contas a pagar)
    GE é o único frete do resultado — não reduzir este valor ao "só marketplace".
    Nos meses com fechamento, esses valores substituem o faturamento do Tiny e as linhas de custo/comissão/frete em Deduções de vendas. */
 const GE_FECH = {
-  '10/2026': {fonte:'GE Finance · fechamento 27/11/2026', canais:{
-    "Mercado Livre":{"v":3214547.23,"c":2104252.35,"com":270516.37,"rc":0.0,"fr":336159.63,"rf":0.0,"n":2151},
-    "Shopee":{"v":822697.32,"c":532147.99,"com":150632.95,"rc":78487.74,"fr":95597.02,"rf":19850.46,"n":762},
-    "Amazon":{"v":925732.63,"c":672749.16,"com":80061.67,"rc":0.0,"fr":119816.71,"rf":84167.0,"n":626},
-    "Magazine Luiza":{"v":512163.15,"c":326445.54,"com":77725.45,"rc":25624.54,"fr":59596.72,"rf":0.0,"n":359},
-    "Casas Bahia":{"v":487840.05,"c":316658.18,"com":51159.07,"rc":782.31,"fr":54493.02,"rf":0.0,"n":347},
-    "Outros":{"v":64949.82,"c":50166.43,"com":0.0,"rc":0.0,"fr":6309.51,"rf":0.0,"n":50}}},
-  '11/2026': {fonte:'GE Finance · 16/12/2026 (comissão já líquida do rebate)', canais:{
-    "Mercado Livre":{"v":3919057.76,"c":2576287.84,"com":319332.04,"rc":0.0,"fr":512981.87,"rf":0,"n":3004},
-    "Shopee":{"v":722053.79,"c":442450.7,"com":71878.6,"rc":0.0,"fr":79182.32,"rf":16569.5,"n":603},
-    "Amazon":{"v":8266342.09,"c":6548402.11,"com":462791.39,"rc":0.0,"fr":1113075.39,"rf":756529,"n":5636},
+  '10/2026': {fonte:'GE Finance · venda e custo de 17/12/2026 (comissão e frete do fechamento de 27/11)', canais:{
+    "Mercado Livre":{"v":3202767.76,"c":2097310.94,"com":270516.37,"rc":0.0,"fr":336159.63,"rf":0.0,"n":2146},
+    "Shopee":{"v":821797.49,"c":531301.98,"com":150632.95,"rc":78487.74,"fr":95597.02,"rf":19850.46,"n":761},
+    "Amazon":{"v":916879.95,"c":666569.71,"com":80061.67,"rc":0.0,"fr":119816.71,"rf":84167.0,"n":622},
+    "Magazine Luiza":{"v":503608.98,"c":321364.49,"com":77725.45,"rc":25624.54,"fr":59596.72,"rf":0.0,"n":355},
+    "Casas Bahia":{"v":478339.5,"c":310452.31,"com":51159.07,"rc":782.31,"fr":54493.02,"rf":0.0,"n":340},
+    "Outros":{"v":25759.03,"c":24567.73,"com":0.0,"rc":0.0,"fr":6309.51,"rf":0.0,"n":24}}},
+  '11/2026': {fonte:'GE Finance · venda e custo de 17/12/2026 (comissão já líquida do rebate; comissão e frete de 16/12)', canais:{
+    "Mercado Livre":{"v":3914300.57,"c":2573182.14,"com":319332.04,"rc":0.0,"fr":512981.87,"rf":0,"n":3000},
+    "Shopee":{"v":720952.32,"c":441836.94,"com":71878.6,"rc":0.0,"fr":79182.32,"rf":16569.5,"n":602},
+    "Amazon":{"v":8256631.68,"c":6541115.63,"com":462791.39,"rc":0.0,"fr":1113075.39,"rf":756529,"n":5628},
     "Magazine Luiza":{"v":525591.82,"c":320768.52,"com":58673.62,"rc":0.0,"fr":56711.52,"rf":0,"n":387},
     "Casas Bahia":{"v":432236.43,"c":280639.11,"com":48488.5,"rc":0.0,"fr":42106.1,"rf":0,"n":296},
     "Outros":{"v":44996.45,"c":55315.52,"com":0.0,"rc":0.0,"fr":364.33,"rf":0.0,"n":23}}}
@@ -470,6 +471,14 @@ const KONC_FECH = {
     "Magazine Luiza":{"ka":18000.0,"kc":14905.2,"kt":2000.0,"kd":0.0,"kr":16616.74,"kf":0.0},
     "Casas Bahia":{"ka":0.0,"kc":0.0,"kt":0.0,"kd":0.0,"kr":0.0,"kf":0.0},
     "Outros":{"ka":0.0,"kc":0.0,"kt":0.0,"kd":0.0,"kr":0.0,"kf":0.0}}}
+};
+/* Estoque RMA (Davi, 17/12/2026): entra em Despesas financeiras só o custo do mês = saldo do RMA a custo no fim do mês
+   menos o saldo no fim do mês anterior (Visão Financeira do depósito RMA no Tiny). Positivo = custo; negativo = crédito.
+   O saldo acumulado não entra no resultado. Valores em R$ (critério combinado no projeto Financeiro). */
+const RMA_CAT = 'Variação de estoque RMA';
+const RMA_FECH = {
+  '10/2026': {v:80560, fonte:'Visão Financeira RMA: 825.705 em 31/10 − 745.144 em 30/09'},
+  '11/2026': {v:31662, fonte:'Visão Financeira RMA: 857.367 em 30/11 − 825.705 em 31/10'}
 };
 const KONC_CATS = ['Publicidade (Ads)','Cupons do vendedor','Taxas e serviços do canal','Devoluções e mediações','Créditos e ressarcimentos','DIFAL retido pelo canal'];
 const GE_CAT = {'Custos dos produtos':'c','Comissões':'com','Rebate de comissão':'rc','Frete pago pela loja':'fr','Rebate de frete':'rf',
@@ -511,12 +520,12 @@ function prevGePct(mk,k){ const g=(prevCfg(mk)||{}).ge; if(!g) return null; cons
 function vendaMes(mk){
   const v0=(STATE.vendas||{})[mk]||{r:0,p:0,m:0}; const ge=geMes(mk); const ov=META_OVR[mk];
   const v=ov?Object.assign({},v0,{p:ov,m:ov}):v0;
-  if(!ST.canal) return (ge && !(v0.r>0)) ? Object.assign({},v,{r:geVal(mk,'v')}) : v;   // venda realizada = a da planilha (Kondado); GE só se a planilha não tiver o mês
+  if(!ST.canal) return ge ? Object.assign({},v,{r:geVal(mk,'v')}) : v;   // mês com fechamento: venda realizada = GE Finance (Davi, 17/12/2026)
   const vc=((STATE.vendasCanal||{})[ST.canal]||{})[mk]||{r:0,p:0};
   let pc_=vc.p||0; if(ov){ const pg=(prevCfg(mk)||{}).ge;   // meta do canal: pelo mix da parcial da GE; sem parcial, na proporção da meta original
     if(pg){ const t=Object.values(pg.canais).reduce((s,c)=>s+(c.v||0),0); pc_ = t ? ov*((pg.canais[ST.canal]||{}).v||0)/t : 0; }
     else pc_ = v0.p>0 ? ov*(vc.p||0)/v0.p : ov*shareCanal(mk); }
-  return {r: (vc.r>0) ? vc.r : (ge ? geVal(mk,'v') : 0), p: pc_, m: pc_};
+  return {r: ge ? geVal(mk,'v') : (vc.r||0), p: pc_, m: pc_};
 }
 /* fatia do canal na venda do mês: aplicada aos custos que vêm do Tiny quando um canal está filtrado */
 function shareCanal(mk){
@@ -720,7 +729,20 @@ async function garantirTrocas1216(){
   const aj=CFG.groups.find(g=>g.id==='g_aju'); if(aj) aj.tipo='deducao';
   CFG.fixes.trocas1216=1; await saveCfg();
 }
-async function migrar(){ await renomearFretePago(); await garantirTrocas1216(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); }
+/* categoria "Variação de estoque RMA" em Despesas financeiras (Davi, 17/12/2026). Só define o grupo se a categoria ainda não tiver um,
+   para não desfazer uma escolha salva. Vai para "Custos financeiros" se esse grupo estiver em Despesas financeiras; senão, cria "Estoque RMA". */
+async function garantirRMA(){
+  CFG.fixes=CFG.fixes||{}; if(CFG.fixes.rma) return;
+  if(!CFG.catGroup[RMA_CAT]){
+    let gid='g_fin'; const gf=CFG.groups.find(g=>g.id==='g_fin');
+    if(!gf || gf.tipo!=='financeiro'){ gid='g_rma';
+      if(!CFG.groups.some(g=>g.id==='g_rma')){ const g={id:'g_rma',nome:'Estoque RMA',tipo:'financeiro',orc:{modo:'none',base:'',meses:{}}};
+        const i=CFG.groups.map(x=>x.tipo).lastIndexOf('financeiro'); if(i<0) CFG.groups.push(g); else CFG.groups.splice(i+1,0,g); } }
+    CFG.catGroup[RMA_CAT]=gid;
+  }
+  CFG.fixes.rma=1; await saveCfg();
+}
+async function migrar(){ await renomearFretePago(); await garantirTrocas1216(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); await garantirRMA(); }
 async function loadCfg0(){
   const c=await stGet('orc_cfg');
   if(c && c.groups){ CFG=Object.assign(seedCfg(),c); CFG.ui=Object.assign(seedCfg().ui,c.ui||{});
@@ -1090,6 +1112,7 @@ function catValB(cat,mk){
 }
 function catVal0(cat,mk){
   const v=VC[cat];
+  if(v&&v.rma) return {r:(RMA_FECH[mk]||{}).v||0,p:0,n:0};
   if(v&&v.auto) return {r:(STATE.custosProd||{})[mk]||0,p:0,n:0};
   if(v&&v.manual){ const x=((CFG.manual[cat]||{})[mk])||{}; return {r:pnum(x.r),p:pnum(x.p),n:0}; }
   return (M.cat[cat]||{})[mk] || {r:0,p:0,n:0};
@@ -1362,6 +1385,7 @@ function renderMes(){
           for(const x of fc) h+=`<tr class="con"><td class="catcol">${E(x.c)}</td><td class="num">${mny2(x.v)}</td><td class="num prev"></td><td class="num">${mny2(x.v)}</td><td class="num mut" title="% sobre a venda do próprio canal">${x.venda?pc1(x.v/x.venda):''}</td><td colspan="3"></td></tr>`;
         }
         else if(v.prv&&vc) h+=`<tr class="con"><td class="catcol">Previsão: ${pc1(v.pct)} (${v.geP?'peso desta linha na parcial da GE Finance até '+prevCfg(mk).ge.ate:v.doMes?'custo realizado ÷ venda realizada do próprio mês':'peso desta linha em '+mLabel(prevCfg(mk).ref)}) × faturamento previsto de ${mLabel(mk)} (R$ ${nf(fatBase(mk))})${vc.auto?'. Realizado: itens vendidos × custo médio.':'.'}</td><td colspan="7"></td></tr>`;
+        else if(vc&&vc.rma) h+=`<tr class="con"><td class="catcol">${E((RMA_FECH[mk]||{}).fonte||'Sem valor do RMA neste mês.')} · só a variação do mês entra no resultado.</td><td colspan="7"></td></tr>`;
         else if(vc&&vc.auto) h+=`<tr class="con"><td class="catcol">Calculado automaticamente: itens dos pedidos válidos do mês × custo médio do produto (sem lançamentos individuais).</td><td colspan="7"></td></tr>`;
         else {
           const lines=((M.lines[cat+'\u0001'+mk])||[]).slice().sort(lineSorter(ST.sort));
@@ -1569,7 +1593,7 @@ function renderTri(){
             months.forEach(mk=>{ const x=fechCanalVal(cat,mk,cn); h+=`<td class="num ms">${x==null?'':mny(x)}</td><td class="num prev"></td><td class="num">${x==null?'':mny(x,'0')}</td>`; });
             h+=`</tr>`;
           }
-          h+=`<tr class="con"><td class="catcol">${vc.auto?'Calculado automaticamente (itens vendidos × custo médio)'+(months.some(m=>geMes(m))?'; nos meses com fechamento, custo da GE Finance.':'.'):'Linha editável — digite os valores na visão “Mês detalhado”'+(months.some(m=>fechDe(m,GE_CAT[cat]))?'; nos meses com fechamento o valor vem do '+fechNome(GE_CAT[cat])+'.':'.')}</td><td colspan="${months.length*W}"></td></tr>`; continue; }
+          h+=`<tr class="con"><td class="catcol">${vc.rma?'Variação do saldo do estoque RMA a custo no mês (fim do mês − fim do mês anterior); o saldo acumulado não entra no resultado.':vc.auto?'Calculado automaticamente (itens vendidos × custo médio)'+(months.some(m=>geMes(m))?'; nos meses com fechamento, custo da GE Finance.':'.'):'Linha editável — digite os valores na visão “Mês detalhado”'+(months.some(m=>fechDe(m,GE_CAT[cat]))?'; nos meses com fechamento o valor vem do '+fechNome(GE_CAT[cat])+'.':'.')}</td><td colspan="${months.length*W}"></td></tr>`; continue; }
         const man=new Set(Object.keys(CFG.conPrev||{}).filter(k=>k.startsWith(cat+'\u0001')).map(k=>k.slice(cat.length+1)));
         const names=[...new Set([...Object.keys(M.con[cat]||{}),...man])];
         const cons=names.map(n=>({n,t:months.reduce((s,mk)=>{const x=((M.con[cat]||{})[n]||{})[mk]; return s+(x?Math.abs(x.r+x.p):0);},0)})).filter(x=>x.t>0||man.has(x.n)).sort((a,b)=>b.t-a.t);
