@@ -1115,8 +1115,19 @@ function buildModel(){
     }
   }
 }
+// % de custo dos produtos realizado (custo ÷ venda) do mês ou, se o mês ainda não tem venda e custo, do último mês anterior que tem.
+function custoPctReal(mk,d){ d=d||0; const x=catValB('Custos dos produtos',mk), vr=fatR(mk);
+  if(vr>0 && x.r>0) return {pct:x.r/vr, mk}; return d>=24 ? null : custoPctReal(prevMk(mk),d+1); }
 function catVal(cat,mk){
   const x=catValB(cat,mk); const cfg=prevCfg(mk);
+  // Custo dos produtos no mês em andamento e nos meses futuros (Davi, 17/12/2026): antes de o mês começar, previsto = % de custo
+  // realizado do mês anterior (custo ÷ venda); depois que o mês começa, % que o custo já representa da venda realizada do próprio mês.
+  if(cat==='Custos dos produtos' && !x.ge && mkOrd(mk)>=mkOrd(CUR)){
+    const vr=fatR(mk);
+    if(vr>0 && x.r>0){ const pm=x.r/vr; return {r:x.r, p:pm*fatBase(mk)-x.r, n:x.n||0, prv:true, pct:pm, doMes:true}; }
+    const ant=custoPctReal(prevMk(mk));
+    if(ant) return {r:x.r||0, p:ant.pct*fatBase(mk)-(x.r||0), n:x.n||0, prv:true, pct:ant.pct, refMk:ant.mk};
+  }
   if(!cfg || x.ge) return x;
   if(tipoDe(groupById(groupOfCat(cat))||NONE_G)!=='deducao') return x;
   { const k=GE_CAT[cat]; if(k && !KONC_K.has(k) && cfg.ge){ const pm=prevGePct(mk,k); if(pm!=null){ const sg=GE_SIGN[k]||1; return {r:x.r||0, p:sg*pm*fatBase(mk)-(x.r||0), n:x.n||0, prv:true, pct:sg*pm, geP:true}; } } }
@@ -1397,7 +1408,7 @@ function renderMes(){
       const v=catVal(cat,mk); const t=tot(v), pt=hp?tot(catVal(cat,pk)):null;
       const vc=VC[cat]; const open=ST.openCats.has(cat);
       const fc=v.ge?fechCanais(cat,mk):null;   // mês com fechamento (GE Finance / Koncili): valor fixo, abre por canal
-      const tags=fc?`<span class="tag auto" title="Valor do fechamento do mês; clique para ver por canal">${fechNome(GE_CAT[cat])}</span>`:v.prv?`<span class="tag auto" title="Previsto = ${v.geP?'% desta linha na parcial da GE Finance do próprio mês (até '+prevCfg(mk).ge.ate+')':v.doMes?'% que o custo já representa da venda realizada do próprio mês':'% desta linha em '+mLabel(prevCfg(mk).ref)} × faturamento previsto do mês">${pc1(v.pct)} ${v.geP?'GE até '+prevCfg(mk).ge.ate:v.doMes?'do próprio mês':'de '+mLabel(prevCfg(mk).ref)}</span>`:(vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):'');
+      const tags=fc?`<span class="tag auto" title="Valor do fechamento do mês; clique para ver por canal">${fechNome(GE_CAT[cat])}</span>`:v.prv?`<span class="tag auto" title="Previsto = ${v.geP?'% desta linha na parcial da GE Finance do próprio mês (até '+prevCfg(mk).ge.ate+')':v.doMes?'% que o custo já representa da venda realizada do próprio mês':v.refMk?'% de custo realizado em '+mLabel(v.refMk)+' (custo ÷ venda)':'% desta linha em '+mLabel(prevCfg(mk).ref)} × faturamento previsto do mês">${pc1(v.pct)} ${v.geP?'GE até '+prevCfg(mk).ge.ate:v.doMes?'do próprio mês':'de '+mLabel(v.refMk||prevCfg(mk).ref)}</span>`:(vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):'');
       const nLines=((M.lines[cat+'\u0001'+mk])||[]).length;
       h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true">
         <td class="catcol">${vc&&vc.manual&&!fc&&!v.prv?'':`<span class="arrow">▶</span>`}${E(cat)}${tags}${nLines?`<span class="tag">${nLines} lanç.</span>`:''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪</button></td>`;
@@ -1408,7 +1419,7 @@ function renderMes(){
           if(!fc.length) h+=`<tr class="con"><td class="catcol">— sem valor ${ST.canal?'neste canal':'neste mês'}</td><td colspan="7"></td></tr>`;
           for(const x of fc) h+=`<tr class="con"><td class="catcol">${E(x.c)}</td><td class="num">${mny2(x.v)}</td><td class="num prev"></td><td class="num">${mny2(x.v)}</td><td class="num mut" title="% sobre a venda do próprio canal">${x.venda?pc1(x.v/x.venda):''}</td><td colspan="3"></td></tr>`;
         }
-        else if(v.prv&&vc) h+=`<tr class="con"><td class="catcol">Previsão: ${pc1(v.pct)} (${v.geP?'peso desta linha na parcial da GE Finance até '+prevCfg(mk).ge.ate:v.doMes?'custo realizado ÷ venda realizada do próprio mês':'peso desta linha em '+mLabel(prevCfg(mk).ref)}) × faturamento previsto de ${mLabel(mk)} (R$ ${nf(fatBase(mk))})${vc.auto?'. Realizado: itens vendidos × custo médio.':'.'}</td><td colspan="7"></td></tr>`;
+        else if(v.prv&&vc) h+=`<tr class="con"><td class="catcol">Previsão: ${pc1(v.pct)} (${v.geP?'peso desta linha na parcial da GE Finance até '+prevCfg(mk).ge.ate:v.doMes?'custo realizado ÷ venda realizada do próprio mês':v.refMk?'custo realizado ÷ venda realizada de '+mLabel(v.refMk)+', o mês ainda não começou':'peso desta linha em '+mLabel(prevCfg(mk).ref)}) × faturamento previsto de ${mLabel(mk)} (R$ ${nf(fatBase(mk))})${vc.auto?'. Realizado: itens vendidos × custo médio.':'.'}</td><td colspan="7"></td></tr>`;
         else if(vc&&vc.rma) h+=`<tr class="con"><td class="catcol">${E((RMA_FECH[mk]||{}).fonte||'Sem valor do RMA neste mês.')} · só a variação do mês entra no resultado.</td><td colspan="7"></td></tr>`;
         else if(vc&&vc.auto) h+=`<tr class="con"><td class="catcol">Calculado automaticamente: itens dos pedidos válidos do mês × custo médio do produto (sem lançamentos individuais).</td><td colspan="7"></td></tr>`;
         else {
