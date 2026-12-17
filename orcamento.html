@@ -428,7 +428,8 @@ const VC = { // categorias virtuais (não vêm das contas a pagar)
   'Rebate de comissão':{manual:true}, 'Frete pago pela loja':{manual:true}, 'Rebate de frete':{manual:true},
   'Publicidade (Ads)':{manual:true}, 'Cupons do vendedor':{manual:true}, 'Taxas e serviços do canal':{manual:true},
   'Devoluções e mediações':{manual:true}, 'Créditos e ressarcimentos':{manual:true}, 'DIFAL retido pelo canal':{manual:true},
-  'Variação de estoque RMA':{auto:true, rma:true}
+  'Variação de estoque RMA':{auto:true, rma:true},
+  'Outros créditos':{manual:true}   // Davi digita o valor do mês (fica salvo como as outras escolhas dele; rotina do dia 10 não mexe)
 };
 /* Fechamento da GE Finance por mês e canal (pedidos sem Cancelado e sem Devolução; impostos da GE desconsiderados).
    v = venda total (produtos + frete pago pelo cliente) · c = custo dos produtos · com = comissão · rc = rebate de comissão
@@ -750,7 +751,18 @@ async function garantirRMA(){
   }
   CFG.fixes.rma=1; await saveCfg();
 }
-async function migrar(){ await renomearFretePago(); await garantirTrocas1216(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); await garantirRMA(); }
+// "Outros créditos" (Davi, 17/12/2026): linha editável em Receitas complementares. Só define o grupo se a categoria ainda não tiver um.
+async function garantirOutrosCreditos(){
+  const cat='Outros créditos'; CFG.fixes=CFG.fixes||{}; if(CFG.fixes.outrosCred) return;
+  if(!CFG.catGroup[cat]){
+    let g=CFG.groups.find(x=>x.id==='g_rec'&&x.tipo==='receita') || CFG.groups.find(x=>x.tipo==='receita'&&/complementar/i.test(x.nome||''));
+    if(!g){ g={id:'g_rec',nome:'Receitas complementares',tipo:'receita',orc:{modo:'none',base:'',meses:{}}};
+      if(CFG.groups.some(x=>x.id==='g_rec')) g.id='g_rec2'; CFG.groups.unshift(g); }
+    CFG.catGroup[cat]=g.id;
+  }
+  CFG.fixes.outrosCred=1; await saveCfg();
+}
+async function migrar(){ await renomearFretePago(); await garantirTrocas1216(); await garantirCatsExtras(); await aplicarFixComp(); await garantirDistrib(); await garantirImportacao(); await garantirOurocap(); await garantirKoncili(); await garantirJaKoncili(); await garantirRMA(); await garantirOutrosCreditos(); }
 async function loadCfg0(){
   const c=await stGet('orc_cfg');
   if(c && c.groups){ CFG=Object.assign(seedCfg(),c); CFG.ui=Object.assign(seedCfg().ui,c.ui||{});
