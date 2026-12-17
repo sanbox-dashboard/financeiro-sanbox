@@ -1120,6 +1120,7 @@ function custoPctReal(mk,d){ d=d||0; const x=catValB('Custos dos produtos',mk), 
   if(vr>0 && x.r>0) return {pct:x.r/vr, mk}; return d>=24 ? null : custoPctReal(prevMk(mk),d+1); }
 function catVal(cat,mk){
   const x=catValB(cat,mk); const cfg=prevCfg(mk);
+  if(cat==='Rebate de frete') return x;   // Davi (17/12/2026): rebate de frete não tem previsão, só o realizado
   // Custo dos produtos no mês em andamento e nos meses futuros (Davi, 17/12/2026): antes de o mês começar, previsto = % de custo
   // realizado do mês anterior (custo ÷ venda); depois que o mês começa, % que o custo já representa da venda realizada do próprio mês.
   if(cat==='Custos dos produtos' && !x.ge && mkOrd(mk)>=mkOrd(CUR)){
