@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sanbox — Plano 2027 por fornecedor e canal</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root{ --or:#F5A623; --od:#D4881A; --bg:#F2F5F9; --paper:#FFFFFF; --ink:#1A1F2E; --mut:#7A8799; --line:#E9EEF4; --line2:#D5DCE6;
+    --rec:#15803D; --rec-bg:#EEF8F1; --ded:#B7690A; --ded-bg:#FDF4E4; --des:#2B4A66; --des-bg:#EEF3F8; --dis:#0E7490; --dis-bg:#ECFEFF;
+    --good:#16A34A; --bad:#DC2626; --warn:#D4881A; --sh:0 1px 8px rgba(0,0,0,.07); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font:14px/1.45 'Nunito',"Segoe UI",Roboto,Arial,sans-serif;}
+  body::before{content:''; position:fixed; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--od),var(--or),#FFC85A,var(--or)); z-index:99;}
+  header{padding:22px 26px 10px; display:flex; flex-wrap:wrap; gap:12px 14px; align-items:center;}
+  header h1{font-size:19px; font-weight:900;}
+  header h1::before{content:''; display:inline-block; width:22px; height:22px; border-radius:6px; background:var(--or); margin-right:9px; vertical-align:-4px; box-shadow:inset 0 0 0 5px var(--or), inset 0 0 0 17px #fff;}
+  header .sub{color:var(--mut); font-size:13px;}
+  header .spacer{flex:1;}
+  select,button{font-family:inherit; cursor:pointer; border:1px solid var(--line2); background:var(--paper); color:var(--ink); padding:6px 12px; border-radius:6px; font-size:13px; font-weight:600;}
+  select:hover,button:hover{border-color:var(--or);}
+  .lead{margin:0 26px 14px; font-size:14px;}
+  .kpis{display:flex; gap:10px; flex-wrap:wrap; margin:0 26px 14px;}
+  .kpi{background:var(--paper); border:1px solid var(--line2); border-radius:11px; padding:11px 16px; min-width:200px; flex:1; box-shadow:var(--sh); position:relative; overflow:hidden;}
+  .kpi::before{content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--or);}
+  .kpi.bad::before{background:var(--bad);} .kpi.good::before{background:var(--good);}
+  .kpi .l{font-size:10px; color:var(--mut); text-transform:uppercase; letter-spacing:.14em; font-weight:800;}
+  .kpi .v{font-family:'Bebas Neue','Nunito',sans-serif; font-size:30px; line-height:1.05; color:var(--od); font-variant-numeric:tabular-nums;}
+  .kpi.bad .v{color:var(--bad);} .kpi.good .v{color:var(--good);}
+  .kpi .s{font-size:12px; color:var(--mut);}
+  .card{margin:0 26px 16px; background:var(--paper); border:1px solid var(--line2); border-radius:11px; overflow:hidden; box-shadow:var(--sh);}
+  .card > h2{font-size:13px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; padding:9px 14px; border-bottom:1px solid var(--line2); display:flex; gap:10px; align-items:center;}
+  .card > h2 .hint{font-weight:400; text-transform:none; letter-spacing:0; color:var(--mut); font-size:12px;}
+  .c-des > h2{color:var(--des); background:var(--des-bg);} .c-ded > h2{color:var(--ded); background:var(--ded-bg);}
+  .c-rec > h2{color:var(--rec); background:var(--rec-bg);} .c-dis > h2{color:var(--dis); background:var(--dis-bg);}
+  .tw{overflow:auto;}
+  table{border-collapse:separate; border-spacing:0; width:100%;}
+  th,td{padding:6px 12px; border-bottom:1px solid var(--line); white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; text-align:right;}
+  th:first-child, td:first-child{text-align:left;}
+  thead th{font-size:11.5px; font-weight:700; color:var(--mut); text-transform:uppercase; letter-spacing:.3px; border-bottom:1px solid var(--line2);}
+  tbody tr.clk{cursor:pointer;} tbody tr.clk:hover td{background:#FBF7EE;}
+  tbody tr.clk td:first-child{color:var(--od); font-weight:700;}
+  tr.sum td{font-weight:800; background:#FBFCFA; border-top:1.5px solid var(--ink);}
+  td.l{text-align:left; white-space:normal; min-width:280px;}
+  .neg{color:var(--bad);} .pos{color:var(--good);} .mut{color:var(--mut);}
+  .bd{display:inline-block; border-radius:10px; padding:0 8px; font-size:11px; font-weight:700; border:1px solid var(--line2); background:#fff; color:var(--mut);}
+  .bd.ok{color:var(--good); border-color:#BFD9CE; background:#F2F9F5;} .bd.warn{color:var(--warn); border-color:#EBD3A8; background:#FFF8EA;} .bd.bad{color:#fff; background:var(--bad); border-color:var(--bad);}
+  .note{padding:9px 14px; font-size:12px; color:var(--mut); border-top:1px solid var(--line);}
+  .chart{padding:12px 14px 4px; position:relative;}
+  .chart svg{width:100%; height:260px; display:block;}
+  .leg{display:flex; gap:14px; font-size:12px; color:var(--mut); padding:8px 14px 0;}
+  .leg i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px;}
+  .tip{position:absolute; background:var(--ink); color:#fff; font-size:12px; padding:4px 8px; border-radius:5px; pointer-events:none; white-space:nowrap;}
+  a{color:var(--od);}
+  @media print{ select, a.ed{display:none;} }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Plano 2027 por fornecedor e canal</h1>
+  <span class="sub">O que a Sanbox comprou ou vendeu em 2026 e o que planeja para 2027</span>
+  <span class="spacer"></span>
+  <select id="alvo" aria-label="Fornecedor ou canal"></select>
+</header>
+<p class="lead" id="frase"></p>
+
+<section class="card c-des" id="geral-forn">
+  <h2>Todos os fornecedores</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Fornecedor</th><th>Compras 2026</th><th>Plano 2027</th><th>Crescimento</th><th>Peso em 2027</th><th>Limite hoje</th><th>Crédito necessário</th><th>Falta</th></tr></thead>
+    <tbody id="t-forn"></tbody></table></div>
+  <div class="note">Clique num fornecedor para abrir a página dele. Compras de 2026 pelas contas a pagar do Tiny. Crédito necessário: o maior saldo em aberto que o plano de compras gera no ano, pelo prazo médio de cada fornecedor (sem prazo definido, 60 dias). Falta: quanto esse pico passa do limite de hoje; parte pode vir de cartão ou risco sacado.</div>
+</section>
+
+<section class="card c-ded" id="geral-canal" hidden>
+  <h2>Todos os canais</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Canal</th><th>Vendas 2026</th><th>Meta 2027</th><th>Crescimento</th><th>Peso em 2027</th></tr></thead>
+    <tbody id="t-canal"></tbody></table></div>
+  <div class="note">Clique num canal para abrir a página dele. 2026: janeiro a abril pela Central Financeira Sanbox e maio a dezembro pelos pedidos do Tiny; dezembro de 2026 vai até 22/12.</div>
+</section>
+
+<div id="parceiro" hidden>
+  <div class="kpis">
+    <div class="kpi" id="k1"><div class="l"></div><div class="v">—</div></div>
+    <div class="kpi" id="k2"><div class="l"></div><div class="v">—</div></div>
+    <div class="kpi" id="k3"><div class="l">Crescimento</div><div class="v">—</div></div>
+    <div class="kpi" id="k4"><div class="l"></div><div class="v">—</div><div class="s"></div></div>
+    <div class="kpi" id="k5"><div class="l">Crédito necessário para o plano</div><div class="v">—</div><div class="s"></div></div>
+  </div>
+  <section class="card c-rec">
+    <h2>Mês a mês: 2026 e plano 2027</h2>
+    <div class="leg"><span><i style="background:#C9D2DE"></i>2026</span><span><i style="background:var(--or)"></i>Plano 2027</span></div>
+    <div class="chart" id="chart"></div>
+    <div class="note" id="obs"></div>
+  </section>
+  <section class="card c-dis">
+    <h2>Plano de ação <span class="hint"><a class="ed" href="https://claude.ai/artifact/SXTFTjvKWHCMcN8ZwCRsVU" target="_blank" rel="noopener">Editar ações ↗</a></span></h2>
+    <div class="tw"><table>
+      <thead><tr><th>Ação</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead>
+      <tbody id="t-acoes"></tbody></table></div>
+  </section>
+</div>
+
+<script>
+const brl=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+const fmt=v=>(v==null||isNaN(v))?'—':'R$ '+brl.format(Math.round(v));
+const short=v=>{ if(v==null||isNaN(v)) return '—'; const a=Math.abs(v);
+  if(a>=1e6) return 'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi';
+  if(a>=1e3) return 'R$ '+(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil'; return 'R$ '+brl.format(Math.round(v)); };
+const pct=v=>(v==null||!isFinite(v))?'—':(v>0?'+':'')+(v*100).toLocaleString('pt-BR',{maximumFractionDigits:0})+'%';
+const share=v=>(v==null||!isFinite(v))?'—':(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+const N=x=>{const n=Number(x); return isNaN(n)?0:n;};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const hojeISO=()=>{const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+const badge=(t,c)=>`<span class="bd ${c}">${t}</span>`;
+let D=null, VF=[], VC=[];
+
+function calc(){
+  const tot=D.fornecedores.reduce((t,r)=>t+N(r.plano_2027),0);
+  VF=D.fornecedores.map(r=>{ const a=N(r.compras_2026), b=N(r.plano_2027), prazo=N(r.prazo_medio)||60, n=Math.max(1,Math.round(2*prazo/30-1));
+    const pl=Array.from({length:12},(_,i)=>{ const x=D.fornecedores_mes.find(m=>m.fornecedor===r.fornecedor&&N(m.mes)===i+1); return x?N(x.plano_2027):0; });
+    let pico=0; for(let m=0;m<12;m++){ let s=0; for(let k=0;k<n&&m-k>=0;k++) s+=pl[m-k]*(n-k)/n; pico=Math.max(pico,s); }
+    const limite=r.limite==null||r.limite===''?null:N(r.limite);
+    return {...r, a, b, cresc:a?b/a-1:null, part:tot?b/tot:null, prazo, medio:b*prazo/360, pico, limite, falta:Math.max(0,pico-(limite||0))}; }).sort((x,y)=>y.b-x.b);
+  const m=new Map(); D.canais.forEach(r=>{ const o=m.get(r.canal)||{canal:r.canal,a:0,b:0}; o.a+=N(r.ano_2026); o.b+=N(r.meta_2027); m.set(r.canal,o); });
+  const tc=[...m.values()].reduce((t,o)=>t+o.b,0);
+  VC=[...m.values()].map(o=>({...o,cresc:o.a?o.b/o.a-1:null,part:tc?o.b/tc:null})).sort((x,y)=>y.b-x.b);
+}
+function alvo(){ return new URLSearchParams(location.search).get('alvo')||'geral'; }
+function ir(a){ const u=new URL(location); u.searchParams.set('alvo',a); history.pushState(null,'',u); render(); }
+
+function render(){
+  const a=alvo(), sel=document.getElementById('alvo'); sel.value=a;
+  document.getElementById('geral-forn').hidden=a!=='geral';
+  document.getElementById('geral-canal').hidden=a!=='geral-c';
+  document.getElementById('parceiro').hidden=!(a.startsWith('f:')||a.startsWith('c:'));
+  const tit=document.getElementById('titulo'), fr=document.getElementById('frase');
+  if(a==='geral'){
+    const t26=VF.reduce((t,x)=>t+x.a,0), t27=VF.reduce((t,x)=>t+x.b,0);
+    tit.textContent='Plano 2027 por fornecedor'; fr.textContent=`Compras planejadas para 2027: ${short(t27)}, contra ${short(t26)} em 2026 (${pct(t26?t27/t26-1:null)}).`;
+    document.getElementById('t-forn').innerHTML=VF.map(r=>`<tr class="clk" data-a="f:${esc(r.fornecedor)}"><td>${esc(r.fornecedor)}</td><td>${fmt(r.a)}</td><td>${fmt(r.b)}</td><td class="${r.cresc==null?'':r.cresc>=0?'pos':'neg'}">${r.cresc==null?'Novo':pct(r.cresc)}</td><td>${share(r.part)}</td><td>${r.limite==null?'A definir':fmt(r.limite)}</td><td>${fmt(r.pico)}</td><td class="${r.falta>0?'neg':''}">${r.falta>0?fmt(r.falta):'—'}</td></tr>`).join('')
+      +`<tr class="sum"><td>Total</td><td>${fmt(t26)}</td><td>${fmt(t27)}</td><td>${pct(t26?t27/t26-1:null)}</td><td>100%</td><td>${fmt(VF.reduce((t,x)=>t+(x.limite||0),0))}</td><td>${fmt(VF.reduce((t,x)=>t+x.pico,0))}</td><td>${fmt(VF.reduce((t,x)=>t+x.falta,0))}</td></tr>`;
+  } else if(a==='geral-c'){
+    const t26=VC.reduce((t,x)=>t+x.a,0), t27=VC.reduce((t,x)=>t+x.b,0);
+    tit.textContent='Plano 2027 por canal'; fr.textContent=`Meta de vendas de 2027: ${short(t27)}, contra ${short(t26)} em 2026 (${pct(t26?t27/t26-1:null)}).`;
+    document.getElementById('t-canal').innerHTML=VC.map(r=>`<tr class="clk" data-a="c:${esc(r.canal)}"><td>${esc(r.canal)}</td><td>${r.a?fmt(r.a):'—'}</td><td>${fmt(r.b)}</td><td class="${r.cresc==null?'':r.cresc>=0?'pos':'neg'}">${r.cresc==null?'Novo':pct(r.cresc)}</td><td>${share(r.part)}</td></tr>`).join('')
+      +`<tr class="sum"><td>Total</td><td>${fmt(t26)}</td><td>${fmt(t27)}</td><td>${pct(t26?t27/t26-1:null)}</td><td>100%</td></tr>`;
+  } else parceiro(a);
+  document.querySelectorAll('tr.clk').forEach(tr=>tr.onclick=()=>ir(tr.dataset.a));
+}
+function kpi(id,l,v,s,cls){ const el=document.getElementById(id); el.classList.remove('good','bad'); if(cls) el.classList.add(cls);
+  if(l!=null) el.querySelector('.l').textContent=l; el.querySelector('.v').textContent=v; const ss=el.querySelector('.s'); if(ss&&s!=null) ss.textContent=s; }
+function parceiro(a){
+  const f=a.startsWith('f:'), nome=a.slice(2), tit=document.getElementById('titulo'), fr=document.getElementById('frase');
+  let serie=[];
+  document.getElementById('k5').hidden=!f;
+  if(f){ const r=VF.find(x=>x.fornecedor===nome); if(!r){ fr.textContent='Fornecedor não encontrado.'; return; }
+    tit.textContent=nome+' e Sanbox: plano 2027';
+    fr.textContent=r.a?`Em 2026 a Sanbox comprou ${short(r.a)} da ${nome}. Para 2027 o plano é ${short(r.b)} (${pct(r.cresc)}).`:`Para 2027 o plano é comprar ${short(r.b)} da ${nome}.`;
+    kpi('k1','Compras 2026',short(r.a)); kpi('k2','Plano de compras 2027',short(r.b));
+    kpi('k3',null,r.cresc==null?'Novo':pct(r.cresc),null,r.cresc==null?null:r.cresc>=0?'good':'bad');
+    kpi('k4','Limite de crédito',r.limite==null?'A definir':short(r.limite),[r.condicao,r.prazo_medio?'prazo médio '+r.prazo_medio+' dias':'',r.aceita].filter(Boolean).join(' · '));
+    kpi('k5',null,short(r.pico), r.limite==null?'Média de '+short(r.medio)+'; limite a definir':r.falta>0?'No pico do ano. Faltam '+short(r.falta)+' sobre o limite de hoje':'No pico do ano. O limite de hoje cobre', r.limite==null?null:r.falta>0?'bad':'good');
+    document.getElementById('obs').textContent=r.observacao||'';
+    serie=D.fornecedores_mes.filter(x=>x.fornecedor===nome).map(x=>({mes:N(x.mes),a:N(x.compras_2026),b:N(x.plano_2027)}));
+  } else { const r=VC.find(x=>x.canal===nome); if(!r){ fr.textContent='Canal não encontrado.'; return; }
+    tit.textContent=nome+': plano de vendas 2027';
+    fr.textContent=r.a?`Em 2026 a Sanbox vendeu ${short(r.a)} no ${nome}. A meta de 2027 é ${short(r.b)} (${pct(r.cresc)}).`:`Canal novo: a meta de 2027 é ${short(r.b)}.`;
+    kpi('k1','Vendas 2026',short(r.a)); kpi('k2','Meta 2027',short(r.b));
+    kpi('k3',null,r.cresc==null?'Novo':pct(r.cresc),null,r.cresc==null?null:r.cresc>=0?'good':'bad');
+    kpi('k4','Peso nas vendas de 2027',share(r.part),'da meta de R$ 108 mi');
+    document.getElementById('obs').textContent='2026: jan–abr pela Central Financeira Sanbox, mai–dez pelo Tiny (dezembro até 22/12).';
+    serie=D.canais.filter(x=>x.canal===nome).map(x=>({mes:N(x.mes),a:x.ano_2026==null||x.ano_2026===''?null:N(x.ano_2026),b:N(x.meta_2027)}));
+  }
+  grafico(serie.sort((x,y)=>x.mes-y.mes));
+  const hoje=hojeISO(), A=(D.acoes||[]).filter(x=>x.alvo===a).sort((x,y)=>String(x.prazo).localeCompare(String(y.prazo)));
+  document.getElementById('t-acoes').innerHTML=A.length?A.map(x=>{ const atr=x.status!=='Feito'&&x.prazo&&x.prazo<hoje;
+    const st=x.status==='Feito'?badge('Feito','ok'):atr?badge('Atrasada','bad'):x.status==='Em andamento'?badge('Em andamento','warn'):badge(esc(x.status||'A fazer'),'');
+    return `<tr><td class="l">${esc(x.acao)}</td><td>${esc(x.responsavel)}</td><td>${x.prazo?x.prazo.split('-').reverse().join('/'):'—'}</td><td>${st}</td></tr>`; }).join('')
+    :'<tr><td colspan="4" class="mut">Nenhuma ação ainda.</td></tr>';
+}
+function grafico(rows){
+  const el=document.getElementById('chart'); el.innerHTML='';
+  if(!rows.length){ el.textContent='—'; return; }
+  const W=Math.max(320,el.clientWidth-28), H=260, m={t:10,r:8,b:26,l:62}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const max=Math.max(1,...rows.map(r=>Math.max(r.a||0,r.b||0)));
+  const p=Math.pow(10,Math.floor(Math.log10(max))), top=Math.ceil(max/p)*p;
+  const y=v=>m.t+ih-(v/top)*ih, bw=iw/12, gw=bw*.72, w=gw/2;
+  const fy=v=>v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':v>=1e3?(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil':String(v);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valores por mês em 2026 e plano de 2027">`;
+  for(let i=0;i<=4;i++){ const v=top*i/4, yy=y(v); s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="#E9EEF4"/><text x="${m.l-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="#7A8799">${fy(v)}</text>`; }
+  rows.forEach(r=>{ const x=m.l+(r.mes-1)*bw+(bw-gw)/2;
+    if(r.a!=null) s+=`<rect x="${x}" y="${y(r.a)}" width="${w-1}" height="${y(0)-y(r.a)}" fill="#C9D2DE" rx="2"/>`;
+    s+=`<rect x="${x+w}" y="${y(r.b)}" width="${w-1}" height="${y(0)-y(r.b)}" fill="#F5A623" rx="2"/>`;
+    s+=`<text x="${x+gw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="#7A8799">${MES[r.mes-1]}</text>`;
+    s+=`<rect x="${m.l+(r.mes-1)*bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" data-m="${r.mes}"/>`; });
+  el.innerHTML=s+'</svg>';
+  const tip=document.createElement('div'); tip.className='tip'; tip.hidden=true; el.append(tip);
+  el.querySelectorAll('rect[data-m]').forEach(rc=>{ const r=rows.find(q=>q.mes===+rc.dataset.m);
+    rc.addEventListener('mousemove',ev=>{ tip.hidden=false; tip.textContent=`${MES[r.mes-1]}: 2026 ${r.a==null?'sem dados':short(r.a)} · 2027 ${short(r.b)}`;
+      const b=el.getBoundingClientRect(); tip.style.left=Math.min(ev.clientX-b.left+12,b.width-tip.offsetWidth-4)+'px'; tip.style.top=Math.max(0,ev.clientY-b.top-30)+'px'; });
+    rc.addEventListener('mouseleave',()=>tip.hidden=true); });
+}
+fetch('data/plano-2027-parceiros.json?v='+Date.now()).then(r=>r.json()).then(d=>{
+  D=d; calc();
+  const sel=document.getElementById('alvo');
+  sel.innerHTML=`<optgroup label="Visão geral"><option value="geral">Todos os fornecedores</option><option value="geral-c">Todos os canais</option></optgroup>`
+    +`<optgroup label="Fornecedores">${VF.map(r=>`<option value="f:${esc(r.fornecedor)}">${esc(r.fornecedor)}</option>`).join('')}</optgroup>`
+    +`<optgroup label="Canais">${VC.map(r=>`<option value="c:${esc(r.canal)}">${esc(r.canal)}</option>`).join('')}</optgroup>`;
+  sel.onchange=()=>ir(sel.value);
+  render();
+}).catch(e=>{ document.getElementById('frase').textContent='⚠ Não carregou os dados ('+e.message+').'; });
+window.addEventListener('popstate',render);
+window.addEventListener('resize',()=>{ if(D&&!document.getElementById('parceiro').hidden) render(); });
+</script>
+</body>
+</html>

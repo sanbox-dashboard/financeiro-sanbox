@@ -153,7 +153,6 @@ tr.sub td:first-child{padding-left:20px;color:var(--mu);}
   <div class="tabbar">
     <button class="tab on" onclick="aba('vCR',this)">💰 Contas a Receber</button>
     <button class="tab" onclick="aba('vORCAM',this);loadORCAM()">📊 DRE Sanbox</button>
-    <button class="tab" onclick="aba('vQ1',this);loadQ1()">🎯 Plano 1º tri 2027</button>
     <button class="tab" onclick="aba('vORC',this);loadORC()">🏦 Fluxo de Caixa (Orçamento)</button>
   </div>
 
@@ -238,12 +237,6 @@ tr.sub td:first-child{padding-left:20px;color:var(--mu);}
       <iframe id="orcamFrame" title="DRE Sanbox — por competência"
               style="width:100%;height:calc(100vh - 96px);border:1px solid var(--bd);border-radius:11px;background:#fff"></iframe>
     </div><!-- /vORCAM -->
-
-    <!-- ══ PLANO 1º TRIMESTRE 2027 ══════ -->
-    <div class="panel" id="vQ1" style="padding-top:10px">
-      <iframe id="q1Frame" title="Plano 1º trimestre 2027"
-              style="width:100%;height:calc(100vh - 96px);border:1px solid var(--bd);border-radius:11px;background:#fff"></iframe>
-    </div><!-- /vQ1 -->
 
     <!-- ══ ORÇAMENTO ════════════════════════════════════════════ -->
     <div class="panel" id="vORC">
@@ -351,9 +344,6 @@ const MESNOME = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out',
 // aba DRE Sanbox: carrega orcamento.html (grupos de orçamento, comparativo mês a mês) no iframe, uma única vez
 let _orcamLoaded=false;
 function loadORCAM(){ if(_orcamLoaded) return; _orcamLoaded=true; document.getElementById('orcamFrame').src='orcamento.html?v='+Date.now(); }
-// aba Plano 1º tri 2027: carrega painel-q1.html no iframe, uma única vez
-let _q1Loaded=false;
-function loadQ1(){ if(_q1Loaded) return; _q1Loaded=true; document.getElementById('q1Frame').src='painel-q1.html?v='+Date.now(); }
 
 // ═══════════════════════ HELPERS ═══════════════════════
 // Número em qualquer formato: BR "1.234,56" ou US "1,234.56"/"905.97" -> float

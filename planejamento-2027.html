@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanbox — Planejamento 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{--or:#F5A623;--od:#D4881A;--bg:#F2F5F9;--wh:#fff;--bd:#E2E8F0;--tx:#1A1F2E;--mu:#7A8799;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--tx);}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--od),var(--or),#FFC85A,var(--or));z-index:99;}
+.top{display:flex;align-items:center;gap:12px;padding:14px 18px 4px;flex-wrap:wrap;}
+.top h1{font-size:17px;font-weight:900;}
+.top h1::before{content:'';display:inline-block;width:20px;height:20px;border-radius:6px;background:var(--or);margin-right:8px;vertical-align:-4px;box-shadow:inset 0 0 0 5px var(--or),inset 0 0 0 15px #fff;}
+.top .sub{font-size:.62rem;font-weight:800;color:var(--mu);letter-spacing:.2em;text-transform:uppercase;}
+.tabbar{display:flex;gap:5px;padding:8px 18px 0;background:var(--bg);position:sticky;top:4px;z-index:90;flex-wrap:wrap;}
+.tab{background:var(--wh);border:1px solid var(--bd);border-radius:8px 8px 0 0;padding:7px 16px;font:800 .72rem 'Nunito';color:var(--mu);cursor:pointer;border-bottom:none;transition:all .15s;}
+.tab:hover{color:var(--od);}
+.tab.on{background:var(--or);border-color:var(--or);color:#fff;}
+.content{padding:0 18px 18px;}
+.panel{display:none;padding-top:10px;}
+.panel.on{display:block;}
+iframe{width:100%;height:calc(100vh - 104px);border:1px solid var(--bd);border-radius:11px;background:#fff;display:block;}
+</style>
+</head>
+<body>
+<div class="top"><h1>Planejamento 2027 — Sanbox</h1><span class="sub">plano anual · 1º trimestre · fornecedores e canais</span></div>
+<div class="tabbar">
+  <button class="tab" data-p="plan">📒 Planejamento 2027 Sanbox</button>
+  <button class="tab" data-p="q1">🎯 Painel 1º trimestre</button>
+  <button class="tab" data-p="parc">🤝 Plano 2027 por fornecedor e canal</button>
+</div>
+<div class="content">
+  <div class="panel" id="plan"><iframe title="Planejamento 2027 Sanbox" data-src="planilha-2027.html"></iframe></div>
+  <div class="panel" id="q1"><iframe title="Painel 1º trimestre 2027" data-src="painel-q1.html"></iframe></div>
+  <div class="panel" id="parc"><iframe title="Plano 2027 por fornecedor e canal" data-src="plano-parceiros-2027.html"></iframe></div>
+</div>
+<script>
+function abre(p){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.p===p));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('on',x.id===p));
+  const f=document.querySelector('#'+p+' iframe'); if(!f.src) f.src=f.dataset.src+'?v='+Date.now();
+  history.replaceState(null,'','#'+p);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>abre(t.dataset.p));
+const h=location.hash.slice(1); abre(['plan','q1','parc'].includes(h)?h:'q1');
+</script>
+</body>
+</html>

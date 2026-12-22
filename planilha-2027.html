@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sanbox — Planejamento 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root{ --or:#F5A623; --od:#D4881A; --bg:#F2F5F9; --paper:#FFFFFF; --ink:#1A1F2E; --mut:#7A8799; --line:#E9EEF4; --line2:#D5DCE6;
+    --des:#2B4A66; --des-bg:#EEF3F8; --bad:#DC2626; --sh:0 1px 8px rgba(0,0,0,.07); }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--ink); font:14px/1.45 'Nunito',"Segoe UI",Roboto,Arial,sans-serif;}
+  body::before{content:''; position:fixed; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--od),var(--or),#FFC85A,var(--or)); z-index:99;}
+  header{padding:22px 26px 10px; display:flex; flex-wrap:wrap; gap:12px 14px; align-items:center;}
+  header h1{font-size:19px; font-weight:900;}
+  header h1::before{content:''; display:inline-block; width:22px; height:22px; border-radius:6px; background:var(--or); margin-right:9px; vertical-align:-4px; box-shadow:inset 0 0 0 5px var(--or), inset 0 0 0 17px #fff;}
+  header .sub{color:var(--mut); font-size:13px;}
+  #status{padding:0 26px 10px; font-size:12.5px; color:var(--mut);}
+  .tabs{display:flex; gap:4px; flex-wrap:wrap; margin:0 26px;}
+  .tabs button{font-family:inherit; cursor:pointer; border:1px solid var(--line2); background:var(--paper); color:var(--ink); padding:7px 13px; border-radius:6px 6px 0 0; border-bottom:none; font-size:12.5px; font-weight:700;}
+  .tabs button:hover{border-color:var(--or); color:var(--od);}
+  .tabs button.on{background:var(--or); color:#fff; border-color:var(--or);}
+  .tablewrap{margin:0 26px 40px; overflow:auto; border:1px solid var(--line2); border-radius:0 11px 11px 11px; background:var(--paper); max-height:80vh; box-shadow:var(--sh);}
+  table{border-collapse:separate; border-spacing:0; min-width:100%;}
+  td{padding:5px 10px; border-bottom:1px solid var(--line); font-size:13px; font-variant-numeric:tabular-nums; vertical-align:top;}
+  td.n{text-align:right; white-space:nowrap;}
+  td.t{max-width:560px; white-space:normal;}
+  td.b{font-weight:800;}
+  td.neg{color:var(--bad);}
+  tr.h td{background:var(--des-bg); color:var(--des); font-weight:800; font-size:12px; position:sticky; top:0; z-index:2;}
+  td:first-child{position:sticky; left:0; background:var(--paper); z-index:1; border-right:1px solid var(--line2); min-width:220px;}
+  tr.h td:first-child{background:var(--des-bg); z-index:3;}
+  tr.e td{height:12px; border-bottom:none;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Planejamento 2027 Sanbox</h1>
+  <span class="sub">A planilha do plano anual, aba por aba</span>
+</header>
+<div id="status">⏳ Carregando…</div>
+<div class="tabs" id="abas"></div>
+<div class="tablewrap"><table><tbody id="grade"></tbody></table></div>
+<script>
+let D=null, ATUAL=0;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function mostra(i){
+  ATUAL=i; document.querySelectorAll('#abas button').forEach((b,k)=>b.classList.toggle('on',k===i));
+  const s=D.planilha[i], nc=s.ncol;
+  const linhas=s.linhas.map((r,ri)=>{
+    if(!r.length) return '<tr class="e"><td colspan="'+nc+'"></td></tr>';
+    const cab=r.length>1 && r.filter(c=>c[0]!=='').every(c=>c[1]) && r.filter(c=>c[0]!=='').length>1 && !r.some(c=>c[2]);
+    const tds=[]; for(let k=0;k<nc;k++){ const c=r[k]||['',0,0,0];
+      const cls=[c[2]?'n':'t', c[1]?'b':'', c[3]?'neg':''].filter(Boolean).join(' ');
+      tds.push(`<td class="${cls}">${esc(c[0])}</td>`); }
+    return `<tr class="${cab?'h':''}">${tds.join('')}</tr>`; });
+  document.getElementById('grade').innerHTML=linhas.join('');
+  history.replaceState(null,'','#'+encodeURIComponent(s.nome));
+}
+fetch('data/plano-2027-planilha.json?v='+Date.now()).then(r=>r.json()).then(d=>{
+  D=d; document.getElementById('status').textContent='Cópia da planilha Planejamento 2027 Sanbox de '+d.gerado+'. Para mudar o plano, edite a planilha e peça para atualizar esta página.';
+  const ab=document.getElementById('abas');
+  d.planilha.forEach((s,i)=>{ const b=document.createElement('button'); b.textContent=s.nome; b.onclick=()=>mostra(i); ab.append(b); });
+  const h=decodeURIComponent(location.hash.slice(1)), i=d.planilha.findIndex(s=>s.nome===h);
+  mostra(i>=0?i:0);
+}).catch(e=>{ document.getElementById('status').textContent='⚠ Não carregou a planilha ('+e.message+').'; });
+</script>
+</body>
+</html>
