@@ -1161,6 +1161,8 @@ function catValB(cat,mk){
   const k=GE_CAT[cat];
   if(k && fechDe(mk,k)) return {r:(GE_SIGN[k]||1)*geVal(mk,k),p:0,n:0,ge:true,parc:!KONC_K.has(k)&&!GE_FECH[mk]};
   const x=catVal0(cat,mk); if(!ST.canal) return x;
+  // Davi (22/12/2026): "Outros créditos" são fretes da Amazon a receber — no filtro por canal entram só na Amazon (no geral continuam no resultado)
+  if(cat==='Outros créditos') return ST.canal==='Amazon' ? x : {r:0,p:0,n:0};
   if(cat==='Custos dos produtos'){ const pc=STATE.custosProdCanal||{}; let soma=0; for(const c of Object.keys(pc)) soma+=(pc[c][mk]||0);
     if(soma>0 && soma>=0.9*(x.r||0)) return {r:(pc[ST.canal]||{})[mk]||0,p:0,n:0}; }
   const f=shareCanal(mk); return {r:(x.r||0)*f,p:(x.p||0)*f,n:x.n||0};
