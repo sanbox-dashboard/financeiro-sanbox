@@ -286,6 +286,34 @@
   .filters .f select.sel.tsel{min-width:112px;}
   @media (max-width:980px){ .grid2{grid-template-columns:1fr;} }
   @media (max-width:760px){ .shell{padding:10px 10px 30px;} .brow{grid-template-columns:1fr auto;} .brow .btrack{grid-column:1/-1; order:3;} .titlebar h1{font-size:22px;} .pills{margin-left:0;} }
+
+  /* ═════ Celular (Davi, 23/12/2026) ═════ */
+  @media (max-width:760px){
+    .shell{padding:8px 8px 30px;}
+    .topbar{gap:8px; padding:8px 10px; border-radius:12px;}
+    .brand{font-size:19px;} .brand span{display:none;}
+    .pills{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; width:100%; order:5; gap:4px; scrollbar-width:none;}
+    .pills::-webkit-scrollbar{display:none;}
+    .pills button{white-space:nowrap; padding:6px 12px; font-size:12.5px; flex:0 0 auto;}
+    .topbar .spacer{display:none;}
+    .topbar .tb{padding:5px 10px; font-size:12px;}
+    #cloudChip{order:6; width:100%; white-space:normal!important; font-size:11px!important;}
+    .titlebar h1{font-size:20px;}
+    .filters{gap:6px;} .filters .f{font-size:10px; padding:4px 8px;} .filters .sel{font-size:13px;}
+    .note{font-size:11.5px; line-height:1.4;}
+    .tablewrap{max-height:none; border-radius:9px;}
+    th,td{padding:5px 6px; font-size:12px;}
+    thead th{font-size:9.5px; letter-spacing:.1px;}
+    table th.catcol, table td.catcol, .tri th.catcol, .tri td.catcol{min-width:0!important; width:40vw!important; max-width:40vw!important; white-space:normal!important; font-size:12px; line-height:1.25; padding-left:6px;}
+    thead th.catcol, td.catcol.vlab{font-size:9.5px!important; letter-spacing:.2px!important;}
+    td.catcol .tag{font-size:8.5px; padding:0 4px; margin-left:4px; letter-spacing:0;}
+    td.catcol .tag.edit, td.catcol .tag.auto{display:none;}
+    td.catcol .tag.orc{display:inline-block; margin:3px 0 0;}
+    td.catcol button[data-mvcat]{font-size:11px; padding:0 3px; margin-left:2px; opacity:.55; border:none; background:none;}
+    .arrow{width:11px; font-size:10px;}
+    td .sub{font-size:10px;}
+    .kpi{min-width:0; flex:1 1 140px; padding:9px 11px;}
+  }
 </style>
 </head>
 <body>
@@ -320,9 +348,9 @@
 <div class="sec" id="secKpi">Resultado do mês</div>
 <div class="kpis" id="kpis"></div>
 <div id="geral"></div>
-<div class="sec" id="secVendas">Vendas <span class="hint">clique no mês para abrir o orçamento dele · ▶ abre os canais · previsto = meta</span></div>
+<div class="sec" id="secVendas">Vendas <span class="hint">clique no mês para abrir o orçamento dele · ▶︎ abre os canais · previsto = meta</span></div>
 <div class="card" id="vendasCard"></div>
-<div class="sec" id="secDet">Detalhamento <span class="hint" id="detHint">arraste uma categoria para outro grupo, ou use ↪</span></div>
+<div class="sec" id="secDet">Detalhamento <span class="hint" id="detHint">arraste uma categoria para outro grupo, ou use ↪︎</span></div>
 <div class="tablewrap" id="app"></div>
 </div>
 
@@ -1199,7 +1227,7 @@ const flatG = (tp,gs) => { const l=groupsDoPai(tp,gs); return l.length>0 && flat
 const parTag = (tp,gs) => { if(flatG(tp,gs)){ const g=groupsDoPai(tp,gs)[0]; return g.virtual?'':`<span class="tag orc" data-gedit="${g.id}" title="Lançar o previsto total do grupo por mês">${(g.orc&&g.orc.modo!=='none')?'previsto do grupo':'lançar previsto do grupo'}</span>`; } return `<span class="tag">${nGr(tp,gs)}</span>`; };
 const parCollapsed = tp => !!(CFG.ui.collapsedP||{})[tp];
 const parHead = (tp,inner) => `<tr class="par t-${tp}" data-par="${tp}">${inner}</tr>`;
-const parName = tp => `<span class="arrow" style="${parCollapsed(tp)?'':'transform:rotate(90deg)'}">▶</span>${E(TIPOS[tp])}`;
+const parName = tp => `<span class="arrow" style="${parCollapsed(tp)?'':'transform:rotate(90deg)'}">▶︎</span>${E(TIPOS[tp])}`;
 function catHasData(cat, mks){
   if(VC[cat]) return true;
   const cm=M.cat[cat]; if(!cm) return false;
@@ -1281,7 +1309,7 @@ const dcell = (cur,prev,up,mk) => {
 /* venda de um canal no mês: fechamento da GE quando existe; senão, Tiny */
 function vendaCanalMes(cn,mk){ const g=geMes(mk); const x=((STATE.vendasCanal||{})[cn]||{})[mk]||{r:0,p:0}; return {r: g ? ((g.canais[cn]||{}).v||0) : (x.r||0), p:x.p||0}; }
 function canaisVenda(mks){ const cs=ST.canal?[ST.canal]:canaisDisponiveis(); return cs.map(cn=>({cn,t:mks.reduce((s,mk)=>{ const v=vendaCanalMes(cn,mk); return s+Math.abs(v.r)+Math.abs(v.p); },0)})).filter(x=>x.t>0).sort((a,b)=>b.t-a.t).map(x=>x.cn); }
-const vendHead = () => `<span class="arrow" style="${ST.openVendas?'transform:rotate(90deg)':''}">▶</span>Vendas<span class="tag auto">AUTOMÁTICO</span>`;
+const vendHead = () => `<span class="arrow" style="${ST.openVendas?'transform:rotate(90deg)':''}">▶︎</span>Vendas<span class="tag auto">AUTOMÁTICO</span>`;
 /* Mês detalhado: vendas como primeira linha da tabela, nas mesmas colunas dos custos */
 function vendasRowsMes(mk,pk,hp){
   const r=fatR(mk), p=metaV(mk), b=fatBase(mk), pb=hp?fatBase(pk):null;
@@ -1294,7 +1322,7 @@ function renderVendas(){
   const soMes=ST.view==='mes';   // no "Mês detalhado" a faixa de vendas mostra só o mês selecionado
   const months=soMes?[ST.focus]:monthsOf(ST.year);
   const vc=STATE.vendasCanal||{};
-  let h=`<h2>📊 Vendas · faturamento <span class="hint">clique no mês para abrir o orçamento dele · ▶ abre os canais · previsto = meta</span></h2><div class="tablewrap"><table><thead><tr><th class="catcol"></th>`;
+  let h=`<h2>📊 Vendas · faturamento <span class="hint">clique no mês para abrir o orçamento dele · ▶︎ abre os canais · previsto = meta</span></h2><div class="tablewrap"><table><thead><tr><th class="catcol"></th>`;
   for(const mk of months) h+=`<th colspan="2" class="mh${mk===ST.focus?' focus':''}" data-focus="${mk}">${mLabel(mk)}</th>`;
   h+=`${soMes?'':'<th colspan="2">Total</th>'}</tr><tr><th class="catcol" style="text-transform:none"></th>`;
   for(let i=soMes?1:0;i<=months.length;i++) h+=`<th>Realizado</th><th class="prev">Previsto</th>`;
@@ -1303,7 +1331,7 @@ function renderVendas(){
     for(const mk of months){ const v=get(mk)||{r:0,p:0}; tr+=v.r; tp+=v.p; const f=mk===ST.focus?' focus':'';
       s+=`<td class="num${f}">${mny(v.r)}</td><td class="num prev${f}">${mny(v.p)}</td>`; }
     return soMes?s:s+`<td class="num"><b>${mny(tr,'0')}</b></td><td class="num prev"><b>${mny(tp,'0')}</b></td>`; };
-  h+=`<tr class="cat vend${ST.openVendas?' open':''}" data-vendas="1"><td class="catcol" style="padding-left:12px"><span class="arrow">▶</span>Vendas<span class="tag auto">AUTOMÁTICO</span></td>${pair(mk=>soMes?vendaMes(mk):STATE.vendas[mk])}</tr>`;
+  h+=`<tr class="cat vend${ST.openVendas?' open':''}" data-vendas="1"><td class="catcol" style="padding-left:12px"><span class="arrow">▶︎</span>Vendas<span class="tag auto">AUTOMÁTICO</span></td>${pair(mk=>soMes?vendaMes(mk):STATE.vendas[mk])}</tr>`;
   if(ST.openVendas){
     const list=Object.keys(vc).map(cn=>{ let t=0; for(const mk of months){ const v=vc[cn][mk]; if(v) t+=Math.abs(v.r)+Math.abs(v.p); } return {cn,t}; }).filter(x=>x.t>0).sort((a,b)=>b.t-a.t);
     for(const {cn} of list) h+=`<tr class="con"><td class="catcol" style="padding-left:34px">${E(cn)}</td>${pair(mk=>{ const g=soMes&&geMes(mk); return g ? {r:(g.canais[cn]||{}).v||0, p:(vc[cn][mk]||{}).p||0} : vc[cn][mk]; })}</tr>`;
@@ -1421,7 +1449,7 @@ function renderMes(){
     const collapsed=!!CFG.ui.collapsed[g.id];
     const consumo=o?a.t/o:null; const over=o!=null&&a.t>o+0.5;
     const tagOrc = g.virtual ? '' : `<span class="tag orc" data-gedit="${g.id}" data-gmk="${mk}" title="Lançar o previsto total do grupo por mês">${a.ov?'previsto do grupo':'lançar previsto do grupo'}</span>`;
-    h+=`<tr class="grp t-${g.virtual?'none':g.tipo}${collapsed?'':' open'}" data-gid="${g.id}"><td class="catcol"><span class="arrow" style="${collapsed?'':'transform:rotate(90deg)'}">▶</span><span class="gname">${E(g.nome)}</span><span class="tag">${TIPOS[g.tipo]}</span>${tagOrc}${obsOf(g,mk)?`<div class="gobs">📝 ${E(obsOf(g,mk))}</div>`:''}</td>
+    h+=`<tr class="grp t-${g.virtual?'none':g.tipo}${collapsed?'':' open'}" data-gid="${g.id}"><td class="catcol"><span class="arrow" style="${collapsed?'':'transform:rotate(90deg)'}">▶︎</span><span class="gname">${E(g.nome)}</span><span class="tag">${TIPOS[g.tipo]}</span>${tagOrc}${obsOf(g,mk)?`<div class="gobs">📝 ${E(obsOf(g,mk))}</div>`:''}</td>
       <td class="num">${mny(a.r)}${pcs(a.r,fatR(mk))}</td><td class="num prev${g.virtual?'':' clk'}"${gpTitle(g,mk)}>${mny(a.dp)}${gpTag(a)}${pcs(a.dp,fatP(mk))}</td><td class="num"><b>${mny(a.t,'0')}</b></td>
       <td class="num">${base?pc1(a.t/base):'—'}</td>
       <td class="num mut">${mny(pa.t)}</td>${dcell(a.t,pa.t,up,mk)}</tr>`;
@@ -1433,7 +1461,7 @@ function renderMes(){
       const tags=fc&&v.parc?`<span class="tag auto" title="Realizado = parcial da GE Finance até ${GE_PARC[mk].ate} (clique para ver por canal) · Previsto = % que a linha já representa da venda realizada do próprio mês × faturamento previsto">GE até ${GE_PARC[mk].ate} · ${pc1(v.pct)} do próprio mês</span>`:fc?`<span class="tag auto" title="Valor do fechamento do mês; clique para ver por canal">${fechNome(GE_CAT[cat])}</span>`:v.prv?`<span class="tag auto" title="Previsto = ${v.geP?'% desta linha na parcial da GE Finance do próprio mês (até '+prevCfg(mk).ge.ate+')':v.doMes?'% que a linha já representa da venda realizada do próprio mês':v.refMk?'% realizado em '+mLabel(v.refMk)+' (valor da linha ÷ venda)':'% desta linha em '+mLabel(prevCfg(mk).ref)} × faturamento previsto do mês">${pc1(v.pct)} ${v.geP?'GE até '+prevCfg(mk).ge.ate:v.doMes?'do próprio mês':'de '+mLabel(v.refMk||prevCfg(mk).ref)}</span>`:(vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):'');
       const nLines=((M.lines[cat+'\u0001'+mk])||[]).length;
       h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true">
-        <td class="catcol">${vc&&vc.manual&&!fc&&!v.prv?'':`<span class="arrow">▶</span>`}${E(cat)}${tags}${nLines?`<span class="tag">${nLines} lanç.</span>`:''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪</button></td>`;
+        <td class="catcol">${vc&&vc.manual&&!fc&&!v.prv?'':`<span class="arrow">▶︎</span>`}${E(cat)}${tags}${nLines?`<span class="tag">${nLines} lanç.</span>`:''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪︎</button></td>`;
       if(vc&&vc.manual&&!fc&&!v.prv){ h+=manualInputs(cat,mk)+`<td class="num"><b>${mny(t,'0')}</b></td><td class="num mut">${base&&t?pc1(t/base):''}</td><td class="num mut">${mny(pt)}</td>${dcell(t,pt,up,mk)}</tr>`; continue; }
       h+=`<td class="num">${mny(v.r)}${pcs(v.r,fatR(mk))}</td><td class="num prev${v.pd?' edt':''}"${v.pd?` title="inclui ajuste manual de previsão: ${v.pd>0?'+':''}${fmt2.format(v.pd)}"`:''}>${mny(dpv(v))}${pcs(dpv(v),fatP(mk))}</td><td class="num"><b>${mny(t,'0')}</b></td><td class="num mut">${base&&t?pc1(t/base):''}</td><td class="num mut">${mny(pt)}</td>${dcell(t,pt,up,mk)}</tr>`;
       if(open){
@@ -1533,7 +1561,7 @@ function renderComp(){
     const flat=flatGrp(g,gs), hLen=h.length;
     const up=goodUp(g.tipo); const collapsed=!!CFG.ui.collapsed[g.id]; const oi=orcInfo(g,months[0]||CUR);
     const tagOrc = g.virtual ? '' : `<span class="tag orc" data-gedit="${g.id}">${(g.orc&&g.orc.modo!=='none')?(g.orc.modo==='pct'?fmt1.format(pnum(g.orc.base))+'% do fat.':'previsto do grupo'):'lançar previsto do grupo'}</span>`;
-    h+=`<tr class="grp t-${g.virtual?'none':g.tipo}${collapsed?'':' open'}" data-gid="${g.id}"><td class="catcol"><span class="arrow" style="${collapsed?'':'transform:rotate(90deg)'}">▶</span><span class="gname">${E(g.nome)}</span><span class="tag">${TIPOS[g.tipo]}</span>${tagOrc}</td>${cellsFor(g,null,up,'g:'+g.id)}</tr>`;
+    h+=`<tr class="grp t-${g.virtual?'none':g.tipo}${collapsed?'':' open'}" data-gid="${g.id}"><td class="catcol"><span class="arrow" style="${collapsed?'':'transform:rotate(90deg)'}">▶︎</span><span class="gname">${E(g.nome)}</span><span class="tag">${TIPOS[g.tipo]}</span>${tagOrc}</td>${cellsFor(g,null,up,'g:'+g.id)}</tr>`;
     if(false){
       let s='',so=0;
       for(const mk of months){ const o=orcado(g,mk); so+=o||0; s+=`<td class="num clk${mk===ST.focus?' focus':''}" data-gedit="${g.id}" data-gmk="${mk}"${obsOf(g,mk)?` title="${E(obsOf(g,mk))}"`:''}>${o!=null?mny(o):''}${obsOf(g,mk)?' 📝':''}</td>`; }
@@ -1542,7 +1570,7 @@ function renderComp(){
     if(flat) h=h.slice(0,hLen); else if(collapsed) continue;
     for(const cat of visibleCats(g.id,months)){
       const vc=VC[cat]; const open=ST.openCats.has(cat);
-      h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true"><td class="catcol"><span class="arrow">▶</span>${E(cat)}${vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪</button></td>${cellsFor(null,cat,up,'c:'+cat)}</tr>`;
+      h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true"><td class="catcol"><span class="arrow">▶︎</span>${E(cat)}${vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪︎</button></td>${cellsFor(null,cat,up,'c:'+cat)}</tr>`;
       if(open){
         for(const cn of (vc?fechCanaisMeses(cat,months):[])){
           let s='',sum=0,n=0; for(const mk of months){ const x=fechCanalVal(cat,mk,cn); let v=x; if(kind==='p') v=x==null?null:0; else if(isPct){ const b=fatBase(mk); v=(x==null||!b)?null:x/b; }
@@ -1627,7 +1655,7 @@ function renderTri(){
     const flat=flatGrp(g,gs), hLen=h.length;
     const up=goodUp(g.tipo); const collapsed=!!CFG.ui.collapsed[g.id];
     const tagOrc = g.virtual ? '' : `<span class="tag orc" data-gedit="${g.id}" title="Lançar o previsto total do grupo por mês">${months.some(m=>prevGrupo(g,m)!=null)?'previsto do grupo':'lançar previsto do grupo'}</span>`;
-    h+=`<tr class="grp t-${g.virtual?'none':g.tipo}${collapsed?'':' open'}" data-gid="${g.id}"><td class="catcol"><span class="arrow" style="${collapsed?'':'transform:rotate(90deg)'}">▶</span><span class="gname">${E(g.nome)}</span><span class="tag">${TIPOS[g.tipo]}</span>${tagOrc}${months.map(m=>obsOf(g,m)?`<div class="gobs">📝 ${mLabel(m)}: ${E(obsOf(g,m))}</div>`:'').join('')}</td>`;
+    h+=`<tr class="grp t-${g.virtual?'none':g.tipo}${collapsed?'':' open'}" data-gid="${g.id}"><td class="catcol"><span class="arrow" style="${collapsed?'':'transform:rotate(90deg)'}">▶︎</span><span class="gname">${E(g.nome)}</span><span class="tag">${TIPOS[g.tipo]}</span>${tagOrc}${months.map(m=>obsOf(g,m)?`<div class="gobs">📝 ${mLabel(m)}: ${E(obsOf(g,m))}</div>`:'').join('')}</td>`;
     months.forEach((mk,i)=>{
       const a=aggG(g.id,mk);
       h+=`<td class="num ms">${mny(a.r)}${pcs(a.r,fatR(mk))}</td><td class="num prev${g.virtual?'':' clk'}"${gpTitle(g,mk)}>${mny(a.p)}${gpTag(a)}${obsOf(g,mk)?`<span class="sub" title="${E(obsOf(g,mk))}">📝</span>`:''}${pcs(a.p,fatP(mk))}</td>
@@ -1637,7 +1665,7 @@ function renderTri(){
     if(flat) h=h.slice(0,hLen); else if(collapsed) continue;
     for(const cat of visibleCats(g.id,months)){
       const vc=VC[cat]; const open=ST.openCats.has(cat);
-      h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true"><td class="catcol"><span class="arrow">▶</span>${E(cat)}${vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪</button></td>`;
+      h+=`<tr class="cat${open?' open':''}" data-cat="${E(cat)}" data-ingid="${g.id}" draggable="true"><td class="catcol"><span class="arrow">▶︎</span>${E(cat)}${vc?(vc.auto?'<span class="tag auto">AUTOMÁTICO</span>':'<span class="tag edit">EDITÁVEL</span>'):''}<button class="ghost" data-mvcat="${E(cat)}" title="Mover para outro grupo">↪︎</button></td>`;
       months.forEach((mk,i)=>{
         const v=catVal(cat,mk), t=tot(v); const b=fatBase(mk);
         h+=`<td class="num ms">${mny(v.r)}${pcs(v.r,fatR(mk))}</td><td class="num prev${v.pd?' edt':''}"${v.pd?` title="inclui ajuste manual de previsão: ${v.pd>0?'+':''}${fmt2.format(v.pd)}"`:''}>${mny(v.p)}${pcs(v.p,fatP(mk))}</td>
@@ -1800,7 +1828,7 @@ function render(){
   const dsp=(id,on,d='flex')=>document.getElementById(id).style.display=on?d:'none';
   dsp('ctlMes',V==='mes'); dsp('ctlComp',V==='comp'); dsp('ctlFocus',V==='geral'||V==='mes'); dsp('ctlTri',V==='tri'); dsp('kpis',V!=='tri','grid'); dsp('secKpi',V!=='tri'); if(V==='tri') fillTri(); dsp('lblEmpty',V!=='geral','inline-flex');
   dsp('app',V!=='geral','block'); dsp('secDet',false); dsp('secVendas',V==='geral'); dsp('vendasCard',V==='geral','block');
-  document.getElementById('detHint').textContent = V==='mes' ? 'clique numa categoria para abrir os lançamentos · arraste para outro grupo ou use ↪' : (V==='tri' ? 'o ▲▼ compara cada mês com a coluna à esquerda · clique numa categoria para ver os contatos, num valor para ver os lançamentos' : 'variação de cada mês contra o anterior');
+  document.getElementById('detHint').textContent = V==='mes' ? 'clique numa categoria para abrir os lançamentos · arraste para outro grupo ou use ↪︎' : (V==='tri' ? 'o ▲▼ compara cada mês com a coluna à esquerda · clique numa categoria para ver os contatos, num valor para ver os lançamentos' : 'variação de cada mês contra o anterior');
   fillFocus();
   if(DR) renderDrawer();
 }
