@@ -98,6 +98,7 @@
 </div>
 <div class="kpis">
   <div class="kpi" id="k-orccompra"><div class="l">Orçamento de compra do mês</div><div class="v">—</div><div class="s"></div></div>
+  <div class="kpi" id="k-espaco"><div class="l">Espaço para novas parcelas</div><div class="v">—</div><div class="s"></div></div>
   <div class="kpi" id="k-caixa"><div class="l">Caixa no fim do mês</div><div class="v">—</div><div class="s"></div><div class="s"></div></div>
 </div>
 
@@ -128,6 +129,15 @@
       <thead><tr><th>Fornecedor</th><th>Limite</th><th>Em boleto</th><th>Uso</th><th></th></tr></thead><tbody id="t-lim"></tbody></table></div></div>
   </div>
   <div class="note">Em boleto = em aberto no Tiny − parcelas no cartão − risco sacado. Cartões: posição de 21/12; atualize na planilha quando mudar.</div>
+</section>
+
+<section class="card c-des">
+  <h2>Pagamento a fornecedores em 2027 <span class="hint">espaço para novas parcelas em cada mês</span></h2>
+  <div class="tw"><table>
+    <thead><tr><th>Mês</th><th>Estimado no plano</th><th>Já lançado</th><th>A pagar no Tiny</th><th>Parcelas das OCs em andamento</th><th>Espaço para novas parcelas</th></tr></thead>
+    <tbody id="t-pag"></tbody>
+  </table></div>
+  <div class="note">Estimado: títulos já lançados mais as parcelas das compras do plano (linha 34 do Orçamento de caixa 2027). Já lançado: contas a pagar em aberto de Fornecedores e Ordem de Compra no Tiny, pelo vencimento, mais as parcelas das OCs em andamento pelo prazo médio dos fornecedores. Espaço = estimado − já lançado; negativo quer dizer que o mês já passou do previsto. Atualiza todo dia.</div>
 </section>
 
 <section class="card c-fin">
@@ -255,6 +265,14 @@ function render(){
   document.getElementById('t-custos').innerHTML=C.map(r=>{ const d=r.orc-r.lan;
     return `<tr><td>${esc(r.grupo)}</td><td>${fmt(r.orc)}</td><td>${fmt(r.lan)}</td><td class="${d<0?'neg':''}">${fmt(d)}</td><td>${r.lan>r.orc?badge('Acima','bad'):r.lan>.95*r.orc?badge('No limite','warn'):badge('Dentro','ok')}</td></tr>`; }).join('')
     + `<tr class="sum"><td>Total</td><td>${fmt(fo)}</td><td>${fmt(fl)}</td><td class="${fo-fl<0?'neg':''}">${fmt(fo-fl)}</td><td></td></tr>`;
+  // pagamento a fornecedores
+  const NM=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const PG=P.plano_pag.map((p,i)=>{ const r=R.pag_forn.find(x=>x.mes===p.mes)||{}; const real=N(r.real), est=N(p.estimado);
+    return {mes:p.mes,nome:NM[i],est,real,lanc:N(r.lancado),oc:N(r.oc_parcelas),esp:est-real}; });
+  document.getElementById('t-pag').innerHTML=PG.map(r=>`<tr${ms.includes(r.mes)?' style="background:#FFF8EA"':''}><td>${r.nome}</td><td>${fmt(r.est)}</td><td>${fmt(r.real)}</td><td>${fmt(r.lanc)}</td><td>${r.oc?fmt(r.oc):'—'}</td><td class="${r.esp<0?'neg':'pos'}"><b>${fmt(r.esp)}</b></td></tr>`).join('')
+    +`<tr class="sum"><td>Ano</td><td>${fmt(sum(PG,'est'))}</td><td>${fmt(sum(PG,'real'))}</td><td>${fmt(sum(PG,'lanc'))}</td><td>${fmt(sum(PG,'oc'))}</td><td>${fmt(sum(PG,'esp'))}</td></tr>`;
+  const esp=sum(PG.filter(r=>ms.includes(r.mes)),'esp');
+  kpi('k-espaco', esp<0?'bad':'good', short(esp), esp<0?'O já lançado passou do estimado no período.':'Quanto ainda cabe de parcelas novas a fornecedores no período.');
   renderAcoes();
 }
 function renderAcoes(){
@@ -274,7 +292,7 @@ async function load(){
   try{
     const v='?v='+Date.now();
     [P,R]=await Promise.all([fetch('data/q1-plano.json'+v).then(r=>r.json()), fetch('data/q1-real.json'+v).then(r=>r.json())]);
-    for(const k of ['real_vendas','real_compras','real_custos','real_margem','em_aberto','real_caixa','acoes']) R[k]=R[k]||[];
+    for(const k of ['real_vendas','real_compras','real_custos','real_margem','em_aberto','real_caixa','acoes','pag_forn']) R[k]=R[k]||[]; P.plano_pag=P.plano_pag||[];
     const at=R.atualizado||'';
     st.innerHTML=`🟢 Dados do Tiny (Kondado), GE Finance e Fluxo de Caixa atualizados em <b>${at?at.slice(8,10)+'/'+at.slice(5,7)+'/'+at.slice(0,4)+' '+at.slice(11):'—'}</b> · plano: ${esc(P.origem||'')} · atualiza todo dia de manhã`;
     SEL=new URLSearchParams(location.search).get('mes')||padrao(); render();
